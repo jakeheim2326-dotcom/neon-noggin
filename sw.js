@@ -1,8 +1,8 @@
 /* Couch Clash: keeps a copy of the game on the phone so it opens with no connection. */
-var CACHE="neon-noggin-6f45504ad9";
+var CACHE="neon-noggin-f144717639";
 var SHELL=["./"].concat(["index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "fonts/inter-latin.woff2", "fonts/russo-latin.woff2"]);
 self.addEventListener("install",function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));
+  e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL.map(function(u){return new Request(u,{cache:"reload"});}));}).then(function(){return self.skipWaiting();}));
 });
 self.addEventListener("activate",function(e){
   e.waitUntil(caches.keys().then(function(keys){
@@ -17,7 +17,8 @@ self.addEventListener("fetch",function(e){
     e.respondWith(new Promise(function(done){
       var settled=false, saved=function(){return caches.match("./",{ignoreSearch:true}).then(function(r){return r||caches.match("index.html");});};
       var timer=setTimeout(function(){saved().then(function(r){if(r&&!settled){settled=true;done(r);}});},3500);
-      fetch(req).then(function(res){
+      /* ask the server every time, so an update shows on the first open, not ten minutes later */
+      fetch(req.url,{cache:"no-store"}).then(function(res){return res&&res.redirected?fetch(req):res;}).then(function(res){
         if(res&&res.ok){var copy=res.clone();caches.open(CACHE).then(function(c){c.put("./",copy);});}
         clearTimeout(timer);if(!settled){settled=true;done(res);}
       }).catch(function(){

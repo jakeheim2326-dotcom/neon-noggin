@@ -521,6 +521,37 @@ html{box-sizing:border-box;overflow:hidden}
 /* step 10: six tied winners still fit on one row */
 .end .champ.many .tok{width:68px;height:68px;border-radius:14px}
 
+/* step 11: game switches */
+.sheet.help.games{gap:8px;padding:12px 20px}
+.sheet.games .rtop .seg{flex:none;width:300px}
+.sheet.games .rtop .seg button{height:40px}
+.ggrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px}
+.ggrid button{display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:10px;background:transparent;box-shadow:inset 0 0 0 2px var(--line);color:var(--soft);font-family:var(--display);font-size:14px;line-height:1.1;text-transform:uppercase;text-align:left;min-width:0}
+.ggrid button.on{background:var(--panel);box-shadow:inset 0 0 0 2px var(--good);color:var(--ink)}
+.ggrid .gmark{flex:none;font-family:var(--body);font-weight:700;font-size:16px;color:var(--bad)}
+.ggrid button.on .gmark{color:var(--good)}
+.ggrid .gname{min-width:0}
+.sheet.games .foot{display:flex;gap:10px;align-items:center}
+.sheet.games .foot .status{flex:1;min-width:0;font-size:15px;line-height:1.25;color:var(--soft);font-weight:500}
+/* step 11: drawing gallery */
+.sheet.help.gallery{gap:10px}
+.sheet.gallery .foot,.sheet.awards .foot{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.galgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}
+.gtile{display:flex;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--pc,var(--line));min-width:0;min-height:0}
+.gpad{flex:none;height:72px;width:96px;border-radius:8px;background:var(--well)}
+.gtx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gtx b{font-family:var(--display);font-weight:400;font-size:14px;line-height:1.1;text-transform:uppercase;overflow-wrap:break-word}
+.galgrid.trio .gtx b{font-size:16px}
+.gtx small{font-size:14px;font-weight:700;color:var(--soft)}
+.gtx small.hit{color:var(--good)}
+.galgrid.duo{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;align-content:center}
+.galgrid.duo .gpad{height:132px;width:176px}
+.galgrid.duo .gtx b{font-size:18px}
+.galgrid.trio{grid-auto-rows:auto;align-content:center}
+.galgrid.trio .gtile{flex-direction:column;align-items:center;text-align:center}
+.galgrid.trio .gpad{height:105px;width:140px}
+.galgrid.trio .gtx{align-items:center}
+
 </style>
 </head>
 <body>
@@ -878,7 +909,7 @@ var WHEEL=[
  {l:"50",k:"pts",v:50,c:"#2F80ED"},{l:"Roll again",k:"again",c:"#7C4DFF"},{l:"150",k:"pts",v:150,c:"#1B7F45"},{l:"Steal 100",k:"steal",c:"#E0408F"},{l:"100",k:"pts",v:100,c:"#2F80ED"},{l:"Prize bag",k:"prize",c:"#C9A44C"},
  {l:"2x next",k:"double",c:"#F08A00"},{l:"300",k:"pts",v:300,c:"#C62839"},{l:"All +50",k:"party",c:"#1B7F45"},{l:"200",k:"pts",v:200,c:"#7C4DFF"},{l:"Plinko",k:"plinko",c:"#E2572B"},{l:"250",k:"pts",v:250,c:"#0FA3B1"}
 ];
-function wheelSegs(){return WHEEL.map(function(s){return s.k==="prize"&&!(G.prizes>0)?{l:"300",k:"pts",v:300,c:s.c}:s;});}
+function wheelSegs(){return WHEEL.map(function(s){return s.k==="prize"&&!(G.prizes>0)?{l:"300",k:"pts",v:300,c:s.c}:s.k==="plinko"&&!gameOn("plinko")?{l:"250",k:"pts",v:250,c:s.c}:s;});}
 
 /* where the starter questions land on the new board */
 var MAP={
@@ -1832,22 +1863,30 @@ function startGame(){
 /* one shared deck of games, so every game shows up before any repeats */
 /* Draw it is in three times, the wheel once */
 var GAMES=["draw","plinko","wordp","know","tod","simon","picture","closest","speed","vote","survey","stopc","hilo","bet","challenge","wyr","nobrainer","duel","draw","mystery","wheel","picture","pairs","don","ttt","draw"];
+var TWO_OFTEN=.5;
 var TWO_GAMES=.3;                 // how often a turn deals two games instead of trivia and a game
+function gameOn(g){return !(opts.off&&opts.off[g]);}
 function newDeck(last){
-  var d, g=0;
-  do{d=shuffle(GAMES);}while(g++<40&&(d[0]===last||d.some(function(x,i){return i>0&&x===d[i-1];})));
+  var L=GAMES.filter(gameOn), d, g=0;
+  if(!L.length)L=GAMES.slice();
+  do{d=shuffle(L);}while(g++<120&&(d[0]===last||d.some(function(x,i){return i>0&&x===d[i-1];})));
   return d;
 }
 function dealTurn(){
   var P=cur();
   var take=function(){
-    if(!Array.isArray(G.deck)||!G.deck.length)G.deck=newDeck(G.lastGame);
-    var g=G.deck.shift();G.lastGame=g;return g;
+    var g, n=0;
+    do{
+      if(!Array.isArray(G.deck)||!G.deck.length)G.deck=newDeck(G.lastGame);
+      g=G.deck.shift();
+    }while(!gameOn(g)&&n++<80);          // a game switched off since the deck was built is skipped
+    G.lastGame=g;return g;
   };
   var game=take();
   /* Most turns: one trivia card and one game. Sometimes: two different games. Never two trivia cards.
      Not twice running for the same player, and not while a double is waiting on a trivia question. */
-  var both=!P.dbl&&!P.twoLast&&Math.random()<TWO_GAMES;
+  var dial=opts.two===0||opts.two===2?opts.two:1;          // Off, Sometimes, Often
+  var both=!P.dbl&&(dial===2?Math.random()<TWO_OFTEN:dial===1&&!P.twoLast&&Math.random()<TWO_GAMES);
   P.twoLast=both;
   if(both){
     var g2=take(), n=0;
@@ -1894,6 +1933,7 @@ function chooseCard(k){
 function blurb(sp,P){
   if(sp.t==="cat")return P.dbl?"Double points this turn. A miss still costs half.":small(P)?"Play for 100, 200 or 300.":"Play for 100, 200 or 300. A miss costs half.";
   if(sp.t==="wheel")return G.prizes>0?"Spin for points or the prize bag.":"Spin for up to 300 points.";
+  if(sp.t==="plinko"&&G.prizes>0)return "Drop a chip. Win up to 500 or the prize bag.";
   return TYPES[sp.t].d||"";
 }
 /* what each card is worth, shown on the card */
@@ -1905,7 +1945,7 @@ function worthOf(sp,P){
 /* ---------- save the game at the start of every turn, so a reload picks it back up ---------- */
 function saveGame(){
   if(G.phase!=="play"){save("bt-game",null);return;}
-  save("bt-game",{at:Date.now(),G:{teams:G.teams?G.teams.map(function(T){return {score:T.score,ptr:T.ptr,badges:T.badges||[],pows:T.pows||[]};}):null,slot:G.slot||0,half:G.half||0,tie:G.tie?1:0,prizes:G.prizes,turn:G.turn,round:G.round,rounds:G.rounds,extra:!!G.extra,deck:G.deck,lastGame:G.lastGame,deal:G.deal,
+  save("bt-game",{at:Date.now(),G:{teams:G.teams?G.teams.map(function(T){return {score:T.score,ptr:T.ptr,badges:T.badges||[],pows:T.pows||[]};}):null,slot:G.slot||0,half:G.half||0,tie:G.tie?1:0,prizes:G.prizes,turn:G.turn,round:G.round,rounds:G.rounds,extra:!!G.extra,deck:G.deck,lastGame:G.lastGame,deal:G.deal,art:Array.isArray(G.art)?G.art:[],
     final:G.final?{stage:G.final.stage,order:G.final.order,i:G.final.i,bids:G.final.bids}:null,
     players:G.players.map(function(p){return {ch:p.ch,age:p.age,name:p.name,col:p.col,score:p.score,dbl:!!p.dbl,streak:p.streak||0,cats:p.cats||[],lastCat:p.lastCat||null,team:p.team,badges:p.badges||[],pows:p.pows||[],lvl:p.lvl||0,cold:p.cold||0,st:p.st||{}};})}});
 }
@@ -1918,7 +1958,7 @@ function resumeGame(){
      players:g.players.map(function(p,i){return {ch:(IC[p.ch]||IMG[p.ch])?p.ch:CHARS[i%CHARS.length],age:typeof p.age==="number"?p.age:40,name:String(p.name||"Player "+(i+1)),col:p.col||PCOL[i%PCOL.length],score:Math.max(0,Number(p.score)||0),shown:Math.max(0,Number(p.score)||0),
        dbl:!!p.dbl,streak:p.streak||0,cats:Array.isArray(p.cats)?p.cats.filter(function(c){return CATS[c];}):[],lastCat:p.lastCat||null,
        team:p.team,badges:Array.isArray(p.badges)?p.badges.filter(function(c){return CATS[c];}):[],pows:cleanPows(p.pows),lvl:p.lvl>0?1:p.lvl<0?-1:0,cold:p.cold||0,st:p.st&&typeof p.st==="object"?p.st:{}};})};
-  G.teams=null;G.slot=0;
+  G.teams=null;G.slot=0;G.art=artClean(g.art);
   if(Array.isArray(g.teams)&&g.teams.length>=2&&g.teams.length<=3&&G.players.every(function(p){return p.team>=0&&p.team<g.teams.length;})){
     G.teams=g.teams.map(function(T,t){return {name:TEAMS[t].name,col:TEAMS[t].col,ch:TEAMS[t].ch,score:Math.max(0,Number(T.score)||0),shown:Math.max(0,Number(T.score)||0),badges:Array.isArray(T.badges)?T.badges.filter(function(c){return CATS[c];}):[],pows:cleanPows(T.pows),ptr:Number(T.ptr)||0,members:[]};});
     G.players.forEach(function(p,i){G.teams[p.team].members.push(i);});
@@ -1958,7 +1998,7 @@ function makeEvent(t,c){
   if(t==="tod")return {type:"tod",phase:"pick"};
   if(t==="survey")return newSurvey();
   if(t==="picture")return newPicture();
-  if(t==="plinko")return {type:"plinko",phase:"aim",pts:0};
+  if(t==="plinko")return {type:"plinko",phase:"aim",pts:0,bag:G.prizes>0};
   if(t==="wheel")return {type:"wheel",phase:"ready",turns:0,segs:wheelSegs()};
   if(t==="hilo")return {type:"hilo",phase:"play",cards:[ri(3,13)],won:0};
   if(t==="pairs")return newPairs(kid);
@@ -1989,7 +2029,7 @@ function makeEvent(t,c){
     return {type:"challenge",phase:"show",text:ch[0],secs:ch[1]};
   }
   if(t==="power")return {type:"power",id:grantPower(P)};
-  if(t==="mystery")return {type:"mystery",next:Math.random()<.4?"power":fresh("mystery",["plinko","challenge","duel","draw","speed","tod","survey","picture","bet","know","vote","hilo","wordp","simon","stopc","wyr","closest","free","pairs","don","ttt"],function(x){return x;})};
+  if(t==="mystery")return {type:"mystery",next:Math.random()<.4?"power":fresh("mystery",["plinko","challenge","duel","draw","speed","tod","survey","picture","bet","know","vote","hilo","wordp","simon","stopc","wyr","closest","free","pairs","don","ttt"].filter(function(x){return x==="free"||gameOn(x);}),function(x){return x;})};
   give(P,100);sfx.coin();
   return {type:"start"};
 }
@@ -2420,7 +2460,7 @@ function stageHilo(ev,P,body,next){
 }
 
 /* ---------- plinko ---------- */
-var PK={W:560,H:520,slots:[200,300,150,500,150,300,200],slotW:80,top:95,gap:45,rows:8,r:17,pr:7,floor:440}, plinkoRaf=0;
+var PK={W:560,H:520,bag:2,slots:[200,300,150,500,150,300,200],slotW:80,top:95,gap:45,rows:8,r:17,pr:7,floor:440}, plinkoRaf=0;
 function pkPegs(){
   var a=[];
   for(var r=0;r<PK.rows;r++){
@@ -2464,6 +2504,11 @@ function dropPlinko(ev,fx0){
     drawPlinko(ev,document.querySelector(".plinko"));
     if(frames<1800){plinkoRaf=requestAnimationFrame(step);return;}
     if(ev.slot==null)ev.slot=Math.min(6,Math.max(0,Math.floor(b.x/80)));
+    if(ev.bag&&ev.slot===PK.bag&&G.prizes>0){        // the BAG slot: a pick from the prize bag, same as the wheel
+      ev.prize=true;ev.pts=0;ev.phase="done";G.prizes--;
+      sfx.win();flash("#FFE94A");cheer("big");setTimeout(function(){if(G.event===ev)cheer("big");},700);
+      renderStage();return;
+    }
     ev.pts=PK.slots[ev.slot];ev.phase="done";give(P,ev.pts);
     if(ev.pts>=300){sfx.good();flash("#FFE94A");cheer(ev.pts>=500?"big":"medium");if(ev.pts>=500)sfx.applause(1.5);}else sfx.coin();
     renderStage();
@@ -2578,12 +2623,12 @@ var RULES={
   nobrainer:{n:"No-brainer",e:"🧠",w:"+150 or −100",pen:1,r:["One easy question you should know.","Right wins 150. Wrong costs 100."]},
   bet:{n:"Big bet",e:"🎰",w:"Bet up to 300",pen:1,r:["Bet 100, 200 or 300 before you see the question.","Right wins your bet. Wrong loses it."]},
   tod:{n:"Truth or dare",e:"flame",w:"Up to 250",pen:1,r:["Pick a truth for 150 or a dare for 250.","Do it and the points are yours.","Pass on it and lose 50."]},
-  wheel:{n:"Prize wheel",e:"wheel",w:"Up to 300",r:["Spin once. You get whatever it lands on.","Points, a power-up, an extra turn, a steal, double points or Plinko."]},
+  wheel:{n:"Prize wheel",e:"wheel",w:"Up to 300",r:["Spin once. You get whatever it lands on.","Points, a power-up, an extra turn, a steal, double points, Plinko or the prize bag."]},
   challenge:{n:"Challenge",e:"flag",w:"Win 150",pen:1,r:["Do the challenge before the clock runs out.","The family decides if you pulled it off.","Nail it for 150. Miss it and lose 50."]},
   duel:{n:"Showdown",e:"swords",w:"Win 150",v:2,r:["Call out any player you want to take on.","You both do the challenge on the card.","The family taps the winner, who takes 150."]},
   draw:{n:"Draw it",e:"pencil",w:"Win 150",v:2,r:["Everyone else closes their eyes while you see a secret word.","Draw it with your finger. No letters, no numbers, no talking.","A right guess pays you 150 and the guesser 100."]},
   speed:{n:"Speed round",e:"bolt",w:"Up to 300",pen:1,r:["30 seconds of quick questions.","Every right tap is +25. Every wrong tap is −25.","The most you can win is 300."]},
-  plinko:{n:"Plinko",e:"plinko",w:"Up to 500",r:["Tap the top of the board to drop your chip.","You win whatever slot it lands in, from 150 up to 500."]},
+  plinko:{n:"Plinko",e:"plinko",w:"Up to 500",r:["Tap the top of the board to drop your chip.","You win whatever slot it lands in, from 150 up to 500.","When the prize bag is in play, the BAG slot wins a pick from it."]},
   know:{n:"Who knows who",e:"people",w:"Win 200",r:["Guess a fact about another player, out loud.","They tell the truth. Get it right for 200."]},
   vote:{n:"Most likely to",e:"hand",w:"Win 150",r:["On three, everybody points at one person.","Whoever gets the most fingers wins 150."]},
   hilo:{n:"High or low",e:"cardsic",w:"Up to 300",pen:1,r:["Is the next card higher or lower?","Each right call adds 100, up to 300.","Stop any time and keep it all. Miss and you keep only half."]},
@@ -3197,7 +3242,8 @@ function awardList(){
   G.players.forEach(function(p,i){if(!used[i]){var K=KIND[k++%KIND.length];out.push({who:p,title:K[0],ic:"face",text:K[1],i:i});}});
   return out.sort(function(a,b){return a.i-b.i;});
 }
-function openAwards(){calm();
+function openAwards(quiet){calm();
+  quiet=quiet===true;
   closeHelp();sfx.tap();
   var list=awardList();
   var grid=el("div",{class:"awgrid"+(list.length<=4?" two":"")});
@@ -3210,9 +3256,13 @@ function openAwards(){calm();
   helpHost=el("div",{class:"sheet help awards",role:"dialog","aria-label":"Awards"},[
     el("div",{class:"rtop"},[logoEl(),el("h3",{text:"Tonight’s awards"})]),
     grid,
-    el("div",{class:"foot"},[el("button",{class:"btn big",type:"button","data-focus":true,text:"Back",on:{click:function(){closeHelp();sfx.tap();}}})])
+    el("div",{class:"foot"},[
+      artClean(G.art).length?el("button",{class:"btn ghost",type:"button",text:"Tonight’s drawings",on:{click:function(){openGallery(0);}}}):null,
+      el("button",{class:"btn big",type:"button","data-focus":true,text:"Back",on:{click:function(){closeHelp();sfx.tap();}}})
+    ])
   ]);
   ST.appendChild(helpHost);
+  if(quiet)return;
   sfx.applause(1.2);
   say("Tonight’s awards. "+list.map(function(a){return a.title+": "+nm(a.who)+".";}).join(" "));
 }
@@ -3302,7 +3352,7 @@ function renderSetup(){
       var on=setup.prizes===o[0];
       pseg.appendChild(el("button",{type:"button",class:on?"on":"",text:o[1],"aria-pressed":on?"true":"false",on:{click:function(){setup.prizes=o[0];save("bt-setup",setup);sfx.tap();render();}}}));
     });
-    list2.appendChild(el("div",{class:"srow"},[el("b",{text:"Prize bag on the wheel"}),pseg]));
+    list2.appendChild(el("div",{class:"srow"},[el("b",{text:"Prize bag"}),pseg]));
     var tseg=el("div",{class:"seg"}), tn=teamCount();
     [[0,"Off"],[2,"2 teams"],[3,"3 teams"]].forEach(function(o){
       var on=tn===o[0];
@@ -3549,6 +3599,7 @@ function openMenu(confirmEnd){
   g.appendChild(item("Read aloud",opts.read?"On":"Off",function(){opts.read=!opts.read;if(!opts.read)hush();save("bt-opts",opts);openMenu();},opts.read?"on":""));
   if(window.speechSynthesis)g.appendChild(item("Voice",voiceName(currentVoice()),function(){openVoice();}));
   g.appendChild(item("Full screen",isFull()?"On":"Off",function(){goFull();setTimeout(function(){if(menuHost)openMenu();},400);},isFull()?"on":""));
+  g.appendChild(item("Games",gamesOn()===gameList().length?"All on":gamesOn()+" of "+gameList().length+" on",function(){openGames();}));
   g.appendChild(item("How to play","Read the rules",function(){closeMenu();openGuide(0);}));
   g.appendChild(item("Hall of fame","Past winners",openFame));
   if(G.phase==="play")g.appendChild(item("Fix a score","Add or take off",openFix));
@@ -3659,10 +3710,11 @@ function drawPlinko(ev,cv){
   if(cv.width!==PK.W){cv.width=PK.W;cv.height=PK.H;}
   x.clearRect(0,0,PK.W,PK.H);
   PK.slots.forEach(function(v,i){
-    x.fillStyle=v>=500?"#FFE94A":v>=300?"#FF3DBD":v>=100?"#22E3FF":"#1E1E2C";
+    var bag=ev.bag&&i===PK.bag;
+    x.fillStyle=bag?"#FFFFFF":v>=500?"#FFE94A":v>=300?"#FF3DBD":v>=100?"#22E3FF":"#1E1E2C";
     x.fillRect(i*80+3,PK.floor+6,74,PK.H-PK.floor-10);
-    x.fillStyle=v>=100?"#0A0A12":"#FFFFFF";x.font="400 32px \"Russo One\", \"Arial Black\", sans-serif";x.textAlign="center";x.textBaseline="middle";
-    x.fillText(String(v),i*80+40,PK.floor+42);
+    x.fillStyle=v>=100?"#0A0A12":"#FFFFFF";x.font="400 "+(bag?28:32)+"px \"Russo One\", \"Arial Black\", sans-serif";x.textAlign="center";x.textBaseline="middle";
+    x.fillText(bag?"BAG":String(v),i*80+40,PK.floor+42);
     if(ev.slot===i&&ev.phase==="done"){x.strokeStyle="#FFFFFF";x.lineWidth=6;x.strokeRect(i*80+5,PK.floor+8,70,PK.H-PK.floor-14);}
   });
   x.fillStyle="#3A3A55";
@@ -3686,12 +3738,13 @@ function stagePlinko(ev,P,body,next){
   drawPlinko(ev,cv);
   if(ev.phase==="aim"){
     side.appendChild(el("p",{class:"prompt left",text:"Tap along the top of the board to drop your chip."}));
-    side.appendChild(el("p",{class:"kicker",text:"Wherever it lands is what you win. The middle slot pays 500."}));
+    side.appendChild(el("p",{class:"kicker",text:"Wherever it lands is what you win. The middle slot pays 500."+(ev.bag?" BAG wins a pick from the prize bag.":"")}));
     side.appendChild(el("div",{class:"foot"},[el("button",{class:"btn ghost",type:"button",text:"Drop it for me",on:{click:function(){dropPlinko(ev,.15+Math.random()*.7);}}})]));
   }else if(ev.phase==="drop"){
     side.appendChild(el("p",{class:"prompt left",text:"Come on, big money…"}));
   }else{
-    side.appendChild(ban(ev.pts>=300?"good":"note",ev.pts>=300?"happy":"idle","It lands on "+ev.pts+" points!",ev.pts>=500?"Jackpot slot!":ev.pts<=150?"The pegs were not kind.":"").box);
+    if(ev.prize){side.appendChild(el("p",{class:"prize",text:"Prize bag!"}));side.appendChild(ban("good","happy",nm(P)+" picks a prize from the prize bag!").box);}
+    else side.appendChild(ban(ev.pts>=300?"good":"note",ev.pts>=300?"happy":"idle","It lands on "+ev.pts+" points!",ev.pts>=500?"Jackpot slot!":ev.pts<=150?"The pegs were not kind.":"").box);
     side.appendChild(next());
   }
 }
@@ -3761,6 +3814,7 @@ function stageDraw(ev,P,body,next){
     });
     body.appendChild(g);
   }else{
+    artKeep(ev,P);
     var side2=el("div",{class:"side"});
     side2.appendChild(el("p",{class:"tally",text:"The word was"}));
     side2.appendChild(el("p",{class:"prompt left",text:ev.word}));
@@ -4125,6 +4179,109 @@ var XTRA={"SURVEYS":[{"q":"Name something you find in a kitchen junk drawer.","a
     add(to.kid,from.kid);add(to.big,from.big);
   });
 })();
+
+/* ================= step 11: game switches, two-game dial, drawing gallery ================= */
+/* ---------- which games are in the deck ---------- */
+var MIN_GAMES=6;
+function gameList(){var u=[];GAMES.forEach(function(g){if(u.indexOf(g)<0)u.push(g);});return u;}
+function gamesOn(){return gameList().filter(gameOn).length;}
+function openGames(quiet){
+  closeMenu();closeHelp();
+  if(!quiet)sfx.tap();
+  var all=gameList().slice().sort(function(a,b){return TYPES[a].n<TYPES[b].n?-1:1;}), on=gamesOn();
+  var two=opts.two===0||opts.two===2?opts.two:1;
+  var grid=el("div",{class:"ggrid"});
+  all.forEach(function(g){
+    var is=gameOn(g);
+    grid.appendChild(el("button",{type:"button",class:is?"on":"","aria-pressed":is?"true":"false",on:{click:function(){
+      if(is&&on<=MIN_GAMES){toast("Keep at least "+MIN_GAMES+" games on.");sfx.bad();return;}
+      if(!opts.off||typeof opts.off!=="object")opts.off={};
+      if(is)opts.off[g]=1;else delete opts.off[g];
+      save("bt-opts",opts);sfx.tap();openGames(true);
+    }}},[el("span",{class:"gmark",text:is?"✓":"✕"}),el("span",{class:"gname",text:TYPES[g].n})]));
+  });
+  var seg=el("div",{class:"seg"});
+  [[0,"Off"],[1,"Sometimes"],[2,"Often"]].forEach(function(o){
+    var is=two===o[0];
+    seg.appendChild(el("button",{type:"button",class:is?"on":"",text:o[1],"aria-pressed":is?"true":"false",on:{click:function(){opts.two=o[0];save("bt-opts",opts);sfx.tap();openGames(true);}}}));
+  });
+  helpHost=el("div",{class:"sheet help games",role:"dialog","aria-label":"Games"},[
+    el("div",{class:"rtop"},[logoEl(),el("h3",{text:"Games"}),el("span",{class:"step",text:"Two games in one turn"}),seg]),
+    grid,
+    el("div",{class:"foot"},[
+      el("p",{class:"status",text:on+" of "+all.length+" on. Tap a game to turn it off or on. Changes start on the next turn."}),
+      on<all.length?el("button",{class:"btn ghost",type:"button",text:"All on",on:{click:function(){opts.off={};save("bt-opts",opts);sfx.tap();openGames(true);}}}):null,
+      el("button",{class:"btn","data-focus":true,type:"button",text:"Done",on:{click:function(){closeHelp();openMenu();}}})
+    ])
+  ]);
+  ST.appendChild(helpHost);
+}
+
+/* ---------- drawing gallery: every Draw it sketch from tonight, shown from the awards ---------- */
+var ART_MAX=12, ART_PTS=420;
+/* fewer points per line, so a night of drawings stays small in the saved game */
+function artThin(strokes){
+  var gap=6, out, n;
+  do{
+    n=0;
+    out=strokes.map(function(s){
+      var o=[s[0]];
+      for(var i=1;i<s.length;i++){var l=o[o.length-1];if(Math.abs(s[i][0]-l[0])+Math.abs(s[i][1]-l[1])>=gap||i===s.length-1)o.push(s[i]);}
+      n+=o.length;return o;
+    });
+    gap+=4;
+  }while(n>ART_PTS&&gap<60);
+  return out;
+}
+function artClean(a){
+  if(!Array.isArray(a))return [];
+  return a.filter(function(d){
+    return d&&typeof d.w==="string"&&Array.isArray(d.s)&&d.s.length&&d.s.every(function(s){return Array.isArray(s)&&s.length&&s.every(function(p){return Array.isArray(p)&&p.length===2&&isFinite(p[0])&&isFinite(p[1]);});});
+  }).slice(-ART_MAX);
+}
+function artKeep(ev,P){
+  if(ev.kept)return;ev.kept=true;
+  var s=(ev.strokes||[]).filter(function(x){return x&&x.length;});
+  if(!s.length)return;
+  if(!Array.isArray(G.art))G.art=[];
+  G.art.push({p:G.players.indexOf(P),w:String(ev.word||""),g:ev.got?1:0,s:artThin(s)});
+  if(G.art.length>ART_MAX)G.art.shift();
+}
+function artCanvas(d){
+  var cv=el("canvas",{class:"gpad",width:"700",height:"524",role:"img","aria-label":"Drawing of "+d.w});
+  var x=cv.getContext("2d");
+  x.lineCap="round";x.lineJoin="round";x.lineWidth=13;x.strokeStyle="#FFFFFF";x.fillStyle="#FFFFFF";
+  d.s.forEach(function(s){
+    if(s.length===1){x.beginPath();x.arc(s[0][0],s[0][1],6.5,0,6.3);x.fill();return;}
+    x.beginPath();x.moveTo(s[0][0],s[0][1]);
+    for(var i=1;i<s.length;i++)x.lineTo(s[i][0],s[i][1]);
+    x.stroke();
+  });
+  return cv;
+}
+function openGallery(page){
+  closeHelp();sfx.tap();
+  var art=artClean(G.art), per=6, pages=Math.max(1,Math.ceil(art.length/per));
+  page=Math.max(0,Math.min(pages-1,page||0));
+  var show=art.slice(page*per,page*per+per);
+  var grid=el("div",{class:"galgrid"+(show.length<=2?" duo":show.length===3?" trio":"")});
+  show.forEach(function(d,i){
+    var who=G.players[d.p];
+    grid.appendChild(el("div",{class:"gtile",style:"--i:"+i+";--pc:"+(who?who.col:"#FFFFFF")},[
+      artCanvas(d),
+      el("span",{class:"gtx"},[el("b",{text:d.w}),who?el("span",{class:"awwho"},[tok(who),el("span",{text:nm(who)})]):null,el("small",{class:d.g?"hit":"",text:d.g?"Guessed":"Nobody got it"})])
+    ]));
+  });
+  helpHost=el("div",{class:"sheet help gallery",role:"dialog","aria-label":"Drawings"},[
+    el("div",{class:"rtop"},[logoEl(),el("h3",{text:"Tonight’s drawings"}),pages>1?el("span",{class:"step",text:(page+1)+" of "+pages}):null]),
+    grid,
+    el("div",{class:"foot"},[
+      pages>1?el("button",{class:"btn ghost",type:"button",text:"More drawings",on:{click:function(){openGallery((page+1)%pages);}}}):null,
+      el("button",{class:"btn big",type:"button","data-focus":true,text:"Back to awards",on:{click:function(){openAwards(true);}}})
+    ])
+  ]);
+  ST.appendChild(helpHost);
+}
 /* ---------- the game card ---------- */
 var stageHost=null;
 /* long text steps down, never below 14px, until the card stops overflowing */
@@ -4589,7 +4746,7 @@ document.addEventListener("pointerdown",function(){
   var k={};setup.players.forEach(function(p){k[p.band]=1;});
   Object.keys(k).forEach(function(b){if(bandById(b).id===b)ensureTrivia(b,false);});
 },true);
-window.__bt={G:function(){return G;},speakable:function(t,k){return speakable(t,k);},voices:function(){loadVoices();return {n:voiceList.length,locale:voiceLocale,names:voiceList.map(voiceName),cur:voiceName(currentVoice())};},dealNow:function(){dealTurn();render();},bank:function(){return BANK;},take:function(k,c,d,loose){return takeTrivia(k,c,d,loose);},status:function(){return statusText();},aiOff:function(){return aiOff;},lists:function(){return {SURVEYS:SURVEYS,KNOWS:KNOWS,VOTES:VOTES,WYRS:WYRS,CLOSEST:CLOSEST,DUELS:DUELS,TRUTHS:TRUTHS,DARES:DARES,CHALLENGES:CHALLENGES,DRAWS:DRAWS,WORDS:WORDS};},chr:function(id,m){return chrSvg(id,m);},fast:function(){TS=.08;},slow:function(){TS=1;},next:function(){endTurn();},
+window.__bt={G:function(){return G;},speakable:function(t,k){return speakable(t,k);},voices:function(){loadVoices();return {n:voiceList.length,locale:voiceLocale,names:voiceList.map(voiceName),cur:voiceName(currentVoice())};},dealNow:function(){dealTurn();render();},opts:function(){return opts;},games:function(){return {on:gamesOn(),all:gameList(),deck:newDeck(null)};},openGames:function(){openGames(true);},openAwards:function(){openAwards(true);},openGallery:function(n){openGallery(n||0);},PK:function(){return PK;},keep:function(ev,P){artKeep(ev,P);},bank:function(){return BANK;},take:function(k,c,d,loose){return takeTrivia(k,c,d,loose);},status:function(){return statusText();},aiOff:function(){return aiOff;},lists:function(){return {SURVEYS:SURVEYS,KNOWS:KNOWS,VOTES:VOTES,WYRS:WYRS,CLOSEST:CLOSEST,DUELS:DUELS,TRUTHS:TRUTHS,DARES:DARES,CHALLENGES:CHALLENGES,DRAWS:DRAWS,WORDS:WORDS};},chr:function(id,m){return chrSvg(id,m);},fast:function(){TS=.08;},slow:function(){TS=1;},next:function(){endTurn();},
   make:function(t,turn,c){if(typeof turn==="number")G.turn=turn;closeKbd();stopTimers();G.step="event";G.space=t==="cat"?{t:"cat",c:c||"animals"}:{t:t};G.pick=G.pick===0?1:0;G.event=makeEvent(t,c||"animals");render();},
   end:function(){closeKbd();stopTimers();G.phase="over";G.event=null;render();},save:saveGame,render:render,rules:function(v){if(v===undefined)return seenRules;seenRules=v;save("bt-rules",seenRules);},audio:function(){return {ac:AC,out:OUT,musbus:MUSBUS,sfxbus:SFXBUS,mus:MUS,sfx:sfx,opts:opts};},finalNow:function(){stopTimers();G.event=null;startFinal();},halfNow:function(){stopTimers();closeKbd();G.event=null;startHalf();},finish:function(){stopTimers();closeKbd();G.event=null;finishGame();},
   power:function(i,id){var a=powsOf(G.players[i]);if(a.length<2)a.push(id);render();}};
