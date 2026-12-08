@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Neon Noggin</title>
+<title>Couch Clash</title>
 <meta name="description" content="Family game night trivia.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0A12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Neon Noggin">
-<meta name="application-name" content="Neon Noggin">
+<meta name="apple-mobile-web-app-title" content="Couch Clash">
+<meta name="application-name" content="Couch Clash">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -518,13 +518,16 @@ html{box-sizing:border-box;overflow:hidden}
 .sheet.voice .status{font-size:17px;line-height:1.3;color:var(--ink);font-weight:500}
 .sheet.voice .foot{display:flex;gap:10px;justify-content:flex-end}
 
+/* step 10: six tied winners still fit on one row */
+.end .champ.many .tok{width:68px;height:68px;border-radius:14px}
+
 </style>
 </head>
 <body>
 <div id="fit"><div id="fitin"><div id="st"><div id="app"></div></div></div></div>
-<div id="rot" hidden><h2>Turn your phone sideways</h2><p>Neon Noggin plays wide. If it does not turn, switch on Auto rotate.</p><button id="rotfull" class="btn" type="button">Full screen</button></div>
+<div id="rot" hidden><h2>Turn your phone sideways</h2><p>Couch Clash plays wide. If it does not turn, switch on Auto rotate.</p><button id="rotfull" class="btn" type="button">Full screen</button></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="inst" hidden><span>Add Neon Noggin to your home screen</span><button class="go" type="button">Install</button><button class="no" type="button">Not now</button></div>
+<div id="inst" hidden><span>Add Couch Clash to your home screen</span><button class="go" type="button">Install</button><button class="no" type="button">Not now</button></div>
 <script>
 
 (function(){
@@ -1088,7 +1091,7 @@ function pk(age){return bandFor(age).id;}          // question pools are kept pe
 function tierOfKey(k){return tier(bandById(k).age);}
 function nm(p){return p.name||"Player";}
 var TS=1;                                           // timer scale, shortened only by the test hook
-/* ================= Neon Noggin: card blurbs, colors, new words ================= */
+/* ================= Couch Clash: card blurbs, colors, new words ================= */
 delete TYPES.act;
 TYPES.draw={n:"Draw it",e:"pencil"};
 TYPES.mystery.n="Mystery card";
@@ -1165,28 +1168,11 @@ function goFull(quiet){
 document.addEventListener("fullscreenchange",function(){setTimeout(fitScreen,120);});
 
 /* ================= logo ================= */
-var LOGO={"W":510,"H":184,"noggin":"M81 71.6L81 150L59.8 150L32.9 103L32.9 150L12.7 150L12.7 71.6L34 71.6L60.9 118.6L60.9 71.6M285.7 105.2L285.7 148.3Q259.5 151.1 237.5 151.1Q226.5 151.1 221.4 146Q216.2 140.8 216.2 129.8L216.2 94Q216.2 82.2 221.6 76.9Q226.9 71.6 238.6 71.6L279 71.6L279 87.3L243.1 87.3Q236.4 87.3 236.4 94L236.4 129.8Q236.4 132.4 237.9 133.9Q239.4 135.4 242 135.4Q254.9 135.4 265.5 134.9L265.5 118.6L251 118.6L251 105.2M366.1 105.2L366.1 148.3Q339.9 151.1 317.9 151.1Q306.9 151.1 301.8 146Q296.6 140.8 296.6 129.8L296.6 94Q296.6 82.2 302 76.9Q307.3 71.6 319 71.6L359.4 71.6L359.4 87.3L323.5 87.3Q316.8 87.3 316.8 94L316.8 129.8Q316.8 132.4 318.3 133.9Q319.8 135.4 322.4 135.4Q335.3 135.4 345.9 134.9L345.9 118.6L331.4 118.6L331.4 105.2M416.2 134.3L416.2 150L375.9 150L375.9 134.3L386 134.3L386 87.3L375.9 87.3L375.9 71.6L416.2 71.6L416.2 87.3L406.2 87.3L406.2 134.3M496.6 71.6L496.6 150L475.4 150L448.5 103L448.5 150L428.3 150L428.3 71.6L449.6 71.6L476.5 118.6L476.5 71.6","neon":"M181.9 3.8L181.9 41.6L171.6 41.6L158.7 18.9L158.7 41.6L149 41.6L149 3.8L159.2 3.8L172.2 26.5L172.2 3.8M240.4 34L240.4 41.6L210.4 41.6L210.4 3.8L240.4 3.8L240.4 11.4L220.1 11.4L220.1 18.6L236 18.6L236 26.2L220.1 26.2L220.1 34M291 31.3L291 14.1Q291 10.8 287.7 10.8L278.6 10.8Q275.3 10.8 275.3 14.1L275.3 31.3Q275.3 34.6 278.6 34.6L287.7 34.6Q291 34.6 291 31.3M300.7 14.1L300.7 31.3Q300.7 37 298.1 39.6Q295.6 42.1 289.9 42.1L276.4 42.1Q270.7 42.1 268.2 39.6Q265.6 37 265.6 31.3L265.6 14.1Q265.6 8.4 268.2 5.8Q270.7 3.3 276.4 3.3L289.9 3.3Q295.6 3.3 298.1 5.8Q300.7 8.4 300.7 14.1M361 3.8L361 41.6L350.8 41.6L337.8 18.9L337.8 41.6L328.1 41.6L328.1 3.8L338.4 3.8L351.3 26.5L351.3 3.8","ocx":149.8,"ocy":110.8,"ruleY":172,"ruleX":6,"ruleW":497.4};
-var markN=0;
-/* the brain: pink half for A, blue half for B, a bolt down the middle */
-function brainSvg(cx,cy,s){
-  var lobes=[[22,-30,20],[36,-8,19],[34,18,19],[18,34,17],[14,2,26]];
-  function half(sign,fill){
-    var id="bm"+(markN++);
-    var circles=lobes.map(function(l){return '<circle cx="'+(sign*l[0])+'" cy="'+l[1]+'" r="'+l[2]+'"/>';}).join("");
-    var folds=["M "+(sign*8)+" -22 C "+(sign*22)+" -26, "+(sign*26)+" -12, "+(sign*38)+" -16",
-      "M "+(sign*8)+" 0 C "+(sign*20)+" 6, "+(sign*24)+" -8, "+(sign*34)+" 0 S "+(sign*46)+" 8, "+(sign*52)+" 2",
-      "M "+(sign*8)+" 22 C "+(sign*18)+" 14, "+(sign*26)+" 28, "+(sign*36)+" 20",
-      "M "+(sign*22)+" 36 C "+(sign*24)+" 42, "+(sign*20)+" 46, "+(sign*18)+" 50"
-    ].map(function(p){return '<path d="'+p+'" fill="none" stroke="#0A0A12" stroke-width="5" stroke-linecap="round"/>';}).join("");
-    return '<clipPath id="'+id+'"><rect x="'+(sign<0?-80:3.5)+'" y="-80" width="76.5" height="160"/></clipPath><g clip-path="url(#'+id+')"><g fill="'+fill+'">'+circles+'</g>'+folds+'</g>';
-  }
-  return '<g transform="translate('+cx+' '+cy+') scale('+s+')">'+half(-1,"#FF3DBD")+half(1,"#22E3FF")+
-    '<path transform="scale(.76)" d="M 8 -44 L -18 6 L -2 6 L -10 44 L 20 -10 L 3 -10 Z" fill="#FFE94A" stroke="#0A0A12" stroke-width="4" stroke-linejoin="round"/></g>';
-}
+var LOGO={"W":500,"H":168,"body":"<rect x=\"2\" y=\"2\" width=\"164\" height=\"164\" rx=\"33.6\" fill=\"#15151F\" stroke=\"#FFE94A\" stroke-width=\"4\"/><g transform=\"translate(84 84) scale(1)\"><path d=\"M -4 -40 H -30 Q -46 -40 -46 -24 V 12 H -4 ZM -4 6 H -42 V 32 H -4 ZM -38 -6 Q -38 -18 -50 -18 Q -62 -18 -62 -6 V 26 Q -62 34 -54 34 H -38 ZM -40 34 H -54 V 44 H -44 Z\" fill=\"#FF3DBD\"/><path d=\"M -9 7 H -36\" fill=\"none\" stroke=\"#0A0A12\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M -37 -4 V 30\" fill=\"none\" stroke=\"#0A0A12\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M 4 -40 H 30 Q 46 -40 46 -24 V 12 H 4 ZM 4 6 H 42 V 32 H 4 ZM 38 -6 Q 38 -18 50 -18 Q 62 -18 62 -6 V 26 Q 62 34 54 34 H 38 ZM 40 34 H 54 V 44 H 44 Z\" fill=\"#22E3FF\"/><path d=\"M 9 7 H 36\" fill=\"none\" stroke=\"#0A0A12\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M 37 -4 V 30\" fill=\"none\" stroke=\"#0A0A12\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><path transform=\"translate(84 82) scale(1.02)\" d=\"M 8 -44 L -18 6 L -2 6 L -10 44 L 20 -10 L 3 -10 Z\" fill=\"#FFE94A\" stroke=\"#0A0A12\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M242.4 56.6L242.4 68Q223.7 69.6 211.3 69.6Q203.1 69.6 199.2 65.8Q195.4 61.9 195.4 53.7L195.4 26.8Q195.4 18 199.3 14Q203.3 10 212.2 10L242.4 10L242.4 21.8L215.5 21.8Q210.5 21.8 210.5 26.8L210.5 53.7Q210.5 55.6 211.6 56.7Q212.7 57.9 214.5 57.9Q216.3 57.9 218.4 57.8Q220.5 57.8 222.7 57.7Q225 57.6 227.3 57.5Q229.6 57.5 233.3 57.2Q236.9 57 242.4 56.6M289.9 52.8L289.9 26Q289.9 20.9 284.9 20.9L270.6 20.9Q265.6 20.9 265.6 26L265.6 52.8Q265.6 57.9 270.6 57.9L284.9 57.9Q289.9 57.9 289.9 52.8M305 26L305 52.8Q305 61.7 301.1 65.6Q297.1 69.6 288.2 69.6L267.2 69.6Q258.4 69.6 254.4 65.6Q250.4 61.7 250.4 52.8L250.4 26Q250.4 17.1 254.4 13.1Q258.4 9.2 267.2 9.2L288.2 9.2Q297.1 9.2 301.1 13.1Q305 17.1 305 26M354.2 52.8L354.2 10L369.4 10L369.4 52.8Q369.4 61.7 365.4 65.6Q361.4 69.6 352.6 69.6L333.2 69.6Q324.4 69.6 320.4 65.6Q316.4 61.7 316.4 52.8L316.4 10L331.6 10L331.6 52.8Q331.6 57.9 336.6 57.9L349.2 57.9Q354.2 57.9 354.2 52.8M427.8 56.6L427.8 68Q409.1 69.6 396.7 69.6Q388.5 69.6 384.6 65.8Q380.8 61.9 380.8 53.7L380.8 26.8Q380.8 18 384.8 14Q388.7 10 397.6 10L427.8 10L427.8 21.8L400.9 21.8Q395.9 21.8 395.9 26.8L395.9 53.7Q395.9 55.6 397 56.7Q398.1 57.9 399.9 57.9Q401.7 57.9 403.8 57.8Q405.9 57.8 408.1 57.7Q410.4 57.6 412.7 57.5Q415 57.5 418.7 57.2Q422.3 57 427.8 56.6M488.8 10L488.8 68.8L473.6 68.8L473.6 44.9L452.6 44.9L452.6 68.8L437.5 68.8L437.5 10L452.6 10L452.6 33.1L473.6 33.1L473.6 10\" fill=\"#FF3DBD\"/><path d=\"M242.4 145.8L242.4 157.2Q223.7 158.8 211.3 158.8Q203.1 158.8 199.2 155Q195.4 151.1 195.4 142.9L195.4 116Q195.4 107.2 199.3 103.2Q203.3 99.2 212.2 99.2L242.4 99.2L242.4 111L215.5 111Q210.5 111 210.5 116L210.5 142.9Q210.5 144.8 211.6 145.9Q212.7 147.1 214.5 147.1Q216.3 147.1 218.4 147Q220.5 147 222.7 146.9Q225 146.8 227.3 146.7Q229.6 146.7 233.3 146.4Q236.9 146.2 242.4 145.8M269.4 99.2L269.4 146.2L300.1 146.2L300.1 158L254.3 158L254.3 99.2M325.5 147.5L321.7 158L305.3 158L327.6 99.2L344.4 99.2L366.6 158L350.3 158L346.5 147.5L325.5 147.5M336 116.8L329.3 136.6L342.7 136.6M374.3 157.2L374.3 145.8Q397.3 147.1 405.4 147.1Q407.4 147.1 408.5 145.9Q409.6 144.8 409.6 142.9L409.6 135.3L390.3 135.3Q381.5 135.3 377.5 131.3Q373.5 127.3 373.5 118.5L373.5 116Q373.5 107.2 377.5 103.2Q381.5 99.2 390.3 99.2L419.8 99.2L419.8 111L393.7 111Q388.6 111 388.6 116L388.6 117.7Q388.6 122.7 393.7 122.7L408.8 122.7Q417 122.7 420.9 126.6Q424.8 130.4 424.8 138.7L424.8 142.9Q424.8 151.1 420.9 155Q417 158.8 408.8 158.8Q404.5 158.8 399.7 158.7L392 158.3Q383.4 157.9 374.3 157.2M488.8 99.2L488.8 158L473.6 158L473.6 134.1L452.6 134.1L452.6 158L437.5 158L437.5 99.2L452.6 99.2L452.6 122.3L473.6 122.3L473.6 99.2\" fill=\"#22E3FF\"/>"};
+/* the couch: pink side for A, blue side for B, a bolt down the middle. The art is drawn ahead of time. */
 function logoEl(){
-  var w=el("span",{class:"logo",role:"img","aria-label":"Neon Noggin"});
-  w.innerHTML='<svg viewBox="0 0 '+LOGO.W+' '+LOGO.H+'" aria-hidden="true"><path d="'+LOGO.neon+'" fill="#FF3DBD"/><path d="'+LOGO.noggin+'" fill="none" stroke="#22E3FF" stroke-width="5" stroke-linejoin="round"/>'+
-    brainSvg(LOGO.ocx,LOGO.ocy,.92)+'<rect x="'+LOGO.ruleX+'" y="'+LOGO.ruleY+'" width="'+LOGO.ruleW+'" height="5" fill="#FFE94A"/></svg>';
+  var w=el("span",{class:"logo",role:"img","aria-label":"Couch Clash"});
+  w.innerHTML='<svg viewBox="0 0 '+LOGO.W+' '+LOGO.H+'" aria-hidden="true">'+LOGO.body+'</svg>';
   return w;
 }
 ROT.insertBefore(logoEl(),ROT.firstChild);
@@ -3931,7 +3917,7 @@ function stageTtt(ev,P,body,next){
     side.appendChild(next());
   }
 }
-/* ================= step 7: the Neon Noggin characters. Original art, drawn here as shapes, each with three faces ================= */
+/* ================= step 7: the Couch Clash characters. Original art, drawn here as shapes, each with three faces ================= */
 var CK="#0A0A12", CW="#FFFFFF";
 function cE(x,y,rx,ry,f,rot){return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'"'+(rot?' transform="rotate('+rot+' '+x+' '+y+')"':'')+'/>';}
 function cC(x,y,r,f){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>';}
@@ -4554,7 +4540,8 @@ function renderEnd(){
   var hint=((E.broke?"Won the tiebreaker. ":"")+(prizes&&E.tied?"Tied players pick youngest first.":"")).trim();
   root.appendChild(el("div",{class:"win"},[
     el("div",{class:"trophy"},[pic("🏆")]),
-    el("div",{class:"champ"},(G.teams?[].concat.apply([],champs.map(function(T){return T.members.map(function(m){return G.players[m];});})):champs).slice(0,6).map(function(p){return tok(p,"","happy");})),
+    (function(){var who=(G.teams?[].concat.apply([],champs.map(function(T){return T.members.map(function(m){return G.players[m];});})):champs).slice(0,6);
+      return el("div",{class:"champ"+(who.length>5?" many":"")},who.map(function(p){return tok(p,"","happy");}));})(),
     h,
     hint?el("p",{class:"hint",text:hint}):null
   ]));
