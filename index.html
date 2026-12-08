@@ -510,6 +510,14 @@ html{box-sizing:border-box;overflow:hidden}
 .picker .row.chars button svg.chr{width:47px;height:47px}
 .end .champ .tok{width:84px;height:84px;border-radius:18px}
 
+/* ---------- step 9: voice sheet ---------- */
+.menu .mgrid.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto;margin-bottom:auto}
+.menu .mgrid.three button{height:96px;font-size:20px;padding:0 6px}
+.menu .mgrid.three button small{font-size:15px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sheet.voice .rtop>.pic{font-size:30px;color:var(--yel)}
+.sheet.voice .status{font-size:17px;line-height:1.3;color:var(--ink);font-weight:500}
+.sheet.voice .foot{display:flex;gap:10px;justify-content:flex-end}
+
 </style>
 </head>
 <body>
@@ -1381,43 +1389,169 @@ document.addEventListener("visibilitychange",function(){
   if(!AC)return;
   try{if(document.hidden)AC.suspend();else{AC.resume();MUS.next=AC.currentTime+.06;}}catch(e){}
 });
-var voiceList=[];
+/* ================= read aloud =================
+   The voice itself belongs to the phone or computer. What the game controls: which of the installed voices,
+   how fast, how high or low, and how the text is worded before it is spoken (years, Roman numerals, symbols). */
+var voiceList=[], voiceLocale=false;
+var ANDROID=/Android/i.test((window.navigator&&navigator.userAgent)||"");
+var VRATE=[.86,1,1.15], VPITCH=[.8,1,1.22];
+function vkey(v){return (v.voiceURI||v.name||"")+"|"+(v.lang||"");}
+function vregion(v){var m=/^en[-_]([A-Za-z]{2})(?![A-Za-z])/.exec(v.lang||"");return m?m[1].toUpperCase():"";}
 function loadVoices(){
   try{
-    var all=(window.speechSynthesis&&window.speechSynthesis.getVoices())||[];
-    voiceList=all.filter(function(v){return /^en/i.test(v.lang);}).map(function(v){
+    var all=(window.speechSynthesis&&window.speechSynthesis.getVoices())||[], seenKey={};
+    var list=all.filter(function(v){return /^en/i.test(v.lang||"");}).map(function(v,i){
       var n=v.name||"", sc=0;
       if(/natural|neural|premium|enhanced|siri/i.test(n))sc+=6;
       if(/Google US English|Samantha|Ava|Allison|Evan|Zoe|Nicky|Aria|Jenny|Guy|Michelle|Emma|Brian/i.test(n))sc+=3;
       if(/en[-_]US/i.test(v.lang))sc+=2;
       if(/compact|eloquence|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|jester|organ|trinoids|whisper|zarvox|wobble|fred|junior|ralph|kathy|superstar|good news/i.test(n))sc-=8;
-      return {v:v,sc:sc};
-    }).sort(function(a,b){return b.sc-a.sc;}).map(function(x){return x.v;});
+      return {v:v,sc:sc,i:i};
+    }).sort(function(a,b){return b.sc-a.sc||a.i-b.i;}).map(function(x){return x.v;})
+      .filter(function(v){var k=vkey(v);if(seenKey[k])return false;seenKey[k]=1;return true;});
+    /* Android hands the page a list of accents, not voices: one entry per country, and asking for a country the
+       phone has no voice for just plays the usual one. Keep one entry for each accent that is a real voice. */
+    voiceLocale=ANDROID&&list.length>0&&list.every(function(v){return /english|^en([-_]|$)/i.test(v.name||"");});
+    if(voiceLocale){
+      var byR={};
+      list.forEach(function(v){var r=vregion(v);if(r&&!byR[r])byR[r]=v;});
+      var keep=["US","GB","AU","IN"].map(function(r){return byR[r];}).filter(Boolean);
+      if(keep.length)list=keep;else list=list.slice(0,1);
+    }
+    voiceList=list;
   }catch(e){voiceList=[];}
 }
-if(window.speechSynthesis){loadVoices();try{window.speechSynthesis.addEventListener("voiceschanged",loadVoices);}catch(e){}}
+if(window.speechSynthesis){loadVoices();try{window.speechSynthesis.addEventListener("voiceschanged",function(){loadVoices();if(helpHost&&helpHost.classList.contains("voice"))openVoice(true);});}catch(e){}}
 function currentVoice(){
   if(!voiceList.length)loadVoices();
-  var want=opts.voice, m=voiceList.filter(function(v){return v.name===want;})[0];
+  var m=null;
+  if(opts.vkey)m=voiceList.filter(function(v){return vkey(v)===opts.vkey;})[0];
+  if(!m&&opts.voice)m=voiceList.filter(function(v){return v.name===opts.voice;})[0];
   return m||voiceList[0]||null;
 }
-function say(text){
+function voiceName(v){
+  if(!v)return "None";
+  var r=vregion(v), acc={US:"American",GB:"British",AU:"Australian",IN:"Indian",CA:"Canadian",IE:"Irish",ZA:"South African",NZ:"New Zealand"}[r];
+  if(voiceLocale)return acc||"English";
+  var n=String(v.name||"Voice").replace(/^(Microsoft|Google|Apple)\s+/i,"").replace(/\s+Online\b.*$/i,"").replace(/\s*\(.*$/,"").replace(/\s+-\s+.*$/,"").trim();
+  if(/^(US|UK) English/i.test(n))n=(/^US/i.test(n)?"American":"British")+n.replace(/^(US|UK) English/i,"");
+  return (n||"Voice").slice(0,18);
+}
+
+/* ---------- wording: say it the way a person would ---------- */
+var ONES=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+var TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+var ORD=["","first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth","thirteenth","fourteenth","fifteenth","sixteenth","seventeenth","eighteenth","nineteenth","twentieth"];
+function two(n){return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?"-"+ONES[n%10]:"");}
+function yearWords(y){
+  y=Number(y);
+  var hi=Math.floor(y/100), lo=y%100;
+  if(y===2000)return "two thousand";
+  if(y>2000&&y<2010)return "two thousand "+ONES[lo];
+  if(y===1000)return "one thousand";
+  if(lo===0)return two(hi)+" hundred";
+  if(lo<10)return two(hi)+" oh "+ONES[lo];
+  return two(hi)+" "+two(lo);
+}
+function decadeWords(d){           // "1990s", "1800s", "2000s"
+  var y=Number(d), hi=Math.floor(y/100), lo=y%100;
+  var plural={twenty:"twenties",thirty:"thirties",forty:"forties",fifty:"fifties",sixty:"sixties",seventy:"seventies",eighty:"eighties",ninety:"nineties",ten:"tens"};
+  if(y===2000)return "two thousands";
+  if(lo===0)return two(hi)+" hundreds";
+  return two(hi)+" "+(plural[two(lo)]||two(lo)+"s");
+}
+function romanNum(s){
+  var V={I:1,V:5,X:10,L:50,C:100}, n=0, i;
+  for(i=0;i<s.length;i++){var a=V[s.charAt(i)], b=V[s.charAt(i+1)]||0;if(!a)return 0;n+=a<b?-a:a;}
+  return n;
+}
+var HARD="feet|foot|ft|miles?|yards?|inch(?:es)?|meters?|metres?|kilometers?|km|pounds?|lbs?|ounces?|oz|tons?|gallons?|degrees?|points?|pts|steps?|years?|days?|hours?|minutes?|seconds?|dollars?|bucks|cents|calories|pieces|pages|words|islands?|lakes?|stores?|restaurants?|locations|episodes|wins|mph|kg|grams?|percent|species|bones|muscles|stairs|rooms|votes|cards|tiles|laps|bricks|stripes|keys|teeth|counties|sheets|gifts|squares|homers|home runs|strikeouts|touchdowns|seats";
+var SOFT="people|players?|fans|men|women|soldiers|passengers|members|stars|times|kids|children|students|workers|ships|cars|planes";
+var RX_HARD=new RegExp("^\\s*(?:"+HARD+")\\b","i"), RX_SOFT=new RegExp("^\\s*(?:"+SOFT+")\\b");      // lower case only: "the 2015 Women's World Cup" is a year
+var RX_WHEN=/(?:\b(?:in|since|by|until|before|after|during|circa|year|of|from|early|late|january|february|march|april|may|june|july|august|september|october|november|december)|\d,)\s*$/i;
+function isCount(str,start,end){
+  var after=str.slice(end);
+  if(RX_HARD.test(after))return true;
+  if(RX_SOFT.test(after))return !RX_WHEN.test(str.slice(0,start));
+  return false;
+}
+var RX_MATH=/\d\s*[+×x*÷=−]\s*\d|\bplus\b|\bminus\b|\bdivided by\b|\bmultiplied\b|\bsubtract|\bsum of\b/i;
+var RX_QTY=/\bhow (?:many|much|far|long|tall|high|fast|old|big|heavy|deep|wide)\b|\bwhat (?:number|is the (?:sum|total|product|score))\b|\bhow close\b/i;
+/* years: 1100 to 2099 read in pairs, unless the number is plainly a count */
+function sayYears(s){
+  if(/^\s*1[0-9]\d\d\s*$|^\s*20\d\d\s*$/.test(s))return yearWords(s.trim());        // a bare year as an answer choice
+  s=s.replace(/(^|[^\d,.$#\/])(1[1-9]\d0|20\d0)s(?![A-Za-z])/g,function(m,a,d){return a+decadeWords(d);});
+  s=s.replace(/(^|[^A-Za-z\d])[’']?([2-9])0s(?![A-Za-z])/g,function(m,a,d){return a+{2:"twenties",3:"thirties",4:"forties",5:"fifties",6:"sixties",7:"seventies",8:"eighties",9:"nineties"}[d];});
+  s=s.replace(/(^|[^\d,.$#\/])(1[1-9]\d\d|20\d\d)\s*[-–—]\s*(1[1-9]\d\d|20\d\d)(?!\d|,\d)/g,function(m,a,y1,y2){return a+yearWords(y1)+" to "+yearWords(y2);});
+  s=s.replace(/(^|[^\d,.$#\/−-])(1[1-9]\d\d|20\d\d)(?!\d|,\d|%|\.\d)/g,function(m,a,y,off,str){
+    if(isCount(str,off+a.length,off+m.length))return m;
+    return a+yearWords(y);
+  });
+  s=s.replace(/\b(in|since|by|until|before|after|year|from|around|circa) (10\d\d)(?!\d|,\d|%|\.\d)/gi,function(m,w,y,off,str){
+    if(RX_HARD.test(str.slice(off+m.length)))return m;
+    return w+" "+yearWords(y);
+  });
+  return s;
+}
+var ROMAN_COUNT=/\b(World War|Super Bowl|Episode|Part|Chapter|Volume|Act|Phase|Rocky|Rambo|Creed|Superman|Fantasy|Theft Auto|Fighter|Civilization|Diablo|Kombat|Saturn|Apollo|WrestleMania|Boyz|Quest|Type|Class|Title|Level|Stage|Category|Group|Section|Article|Model|Series) (I{1,3}|IV|VI{0,3}|IX|XI{0,3}|XIV|XVI{0,3}|XIX|X{2,3}[IVX]*|X?L[IVX]*|X)\b/g;
+var ROMAN_NAME=/\b([A-Z][a-z]+) (II|III|IV|VI{1,3}|IX|XI{1,3}|XIV|XVI{0,3}|XIX|XX)\b/g;
+var ROMAN_FIRST=/\b(Elizabeth|Charles|James|Henry|George|William|Edward|Richard|Napoleon|Peter|Catherine|Nicholas|Louis|Philip|Frederick|Francis) I\b(?!\.)/g;
+function sayRoman(s){
+  s=s.replace(ROMAN_FIRST,"$1 the first");
+  s=s.replace(ROMAN_COUNT,function(m,w,r){var n=romanNum(r);return n?w+" "+n:m;});
+  s=s.replace(ROMAN_NAME,function(m,w,r){var n=romanNum(r);return n&&ORD[n]?w+" the "+ORD[n]:m;});
+  return s;
+}
+function speakable(text,keepNumbers){
+  var s=String(text);
+  s=s.replace(/_{2,}/g," blank ").replace(/_/g," ");
+  s=sayRoman(s);
+  if(!keepNumbers&&!RX_MATH.test(s))s=sayYears(s);
+  s=s.replace(/(\d)\s*×\s*(\d)/g,"$1 times $2").replace(/×(\d)/g," times $1").replace(/(\d)\s*÷\s*(\d)/g,"$1 divided by $2")
+     .replace(/−\s*(\d)/g," minus $1").replace(/\bNo\. (\d)/g,"number $1").replace(/#(\d)/g,"number $1").replace(/\bvs\.?(?=\s)/gi,"versus").replace(/\s&\s/g," and ");
+  return s.replace(/\s+/g," ").trim();
+}
+function say(text,ready,force){
   try{
-    if(!window.speechSynthesis||!opts.read)return;
+    if(!window.speechSynthesis||(!opts.read&&!force))return;
     window.speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(String(text).replace(/_/g," ")), v=currentVoice();
+    var u=new SpeechSynthesisUtterance(ready?String(text):speakable(text)), v=currentVoice();
     if(v){u.voice=v;u.lang=v.lang;}
-    u.rate=1;u.pitch=1;
+    u.rate=VRATE[opts.vrate===0||opts.vrate===2?opts.vrate:1];
+    u.pitch=VPITCH[opts.vpitch===0||opts.vpitch===2?opts.vpitch:1];
     u.onstart=function(){duck(true);};u.onend=u.onerror=function(){duck(false);};
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
+function voiceSample(){say("This is how I sound. In 1969, people first walked on the Moon.",false,true);}
 function nextVoice(){
   if(!voiceList.length)loadVoices();
-  if(!voiceList.length)return;
+  if(voiceList.length<2)return;
   var cur=currentVoice(), i=(voiceList.indexOf(cur)+1)%voiceList.length;
-  opts.voice=voiceList[i].name;opts.read=true;save("bt-opts",opts);
-  say("This is how I sound. Tap again to hear another voice.");
+  opts.vkey=vkey(voiceList[i]);opts.voice=voiceList[i].name;save("bt-opts",opts);
+}
+/* ---------- voice settings, from the menu ---------- */
+function openVoice(quiet){
+  closeMenu();closeHelp();
+  if(!quiet)sfx.tap();
+  if(!voiceList.length)loadVoices();
+  var n=voiceList.length, cur=currentVoice(), at=cur?voiceList.indexOf(cur)+1:0;
+  var item=function(label,note,fn,cls){return el("button",{type:"button",class:cls||"",on:{click:function(){fn();save("bt-opts",opts);openVoice(true);voiceSample();}}},[document.createTextNode(label),el("small",{text:note})]);};
+  var r=opts.vrate===0||opts.vrate===2?opts.vrate:1, p=opts.vpitch===0||opts.vpitch===2?opts.vpitch:1;
+  helpHost=el("div",{class:"sheet help menu voice",role:"dialog","aria-label":"Voice"},[
+    el("div",{class:"rtop"},[pic("speaker"),el("h3",{text:"Voice"})]),
+    el("p",{class:"status",text:n>1?"Tap a box to change it. You will hear it right away.":n===1?"This device has one voice. Speed and tone still change it. For a better voice, add one in the phone’s Text-to-speech settings.":"This device has no voice to read aloud."}),
+    el("div",{class:"mgrid three"},[
+      item("Voice",n>1?voiceName(cur)+" · "+at+" of "+n:n===1?voiceName(cur)+" · only one":"None",nextVoice,n>1?"on":""),
+      item("Speed",["Slower","Normal","Faster"][r],function(){opts.vrate=r===1?0:r===0?2:1;},r!==1?"on":""),
+      item("Tone",["Lower","Normal","Higher"][p],function(){opts.vpitch=p===1?0:p===0?2:1;},p!==1?"on":"")
+    ]),
+    el("div",{class:"foot"},[
+      el("button",{class:"btn ghost",type:"button",text:"Hear it",on:{click:function(){sfx.tap();voiceSample();}}}),
+      el("button",{class:"btn","data-focus":true,type:"button",text:"Done",on:{click:function(){hush();closeHelp();openMenu();}}})
+    ])
+  ]);
+  ST.appendChild(helpHost);
 }
 function speakOnce(ev,text){if(!ev||ev.said===text||!opts.read)return;ev.said=text;setTimeout(function(){if(G.event===ev)say(text);},450);}
 function hush(){try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}duck(false);}
@@ -1710,7 +1844,9 @@ function startGame(){
 
 /* ---------- turn flow: deal two cards, pick one ---------- */
 /* one shared deck of games, so every game shows up before any repeats */
-var GAMES=["wheel","plinko","wordp","know","tod","simon","picture","closest","speed","vote","survey","stopc","hilo","bet","challenge","wyr","nobrainer","duel","draw","mystery","wheel","picture","pairs","don","ttt"];
+/* Draw it is in three times, the wheel once */
+var GAMES=["draw","plinko","wordp","know","tod","simon","picture","closest","speed","vote","survey","stopc","hilo","bet","challenge","wyr","nobrainer","duel","draw","mystery","wheel","picture","pairs","don","ttt","draw"];
+var TWO_GAMES=.3;                 // how often a turn deals two games instead of trivia and a game
 function newDeck(last){
   var d, g=0;
   do{d=shuffle(GAMES);}while(g++<40&&(d[0]===last||d.some(function(x,i){return i>0&&x===d[i-1];})));
@@ -1718,12 +1854,25 @@ function newDeck(last){
 }
 function dealTurn(){
   var P=cur();
-  if(!Array.isArray(G.deck)||!G.deck.length)G.deck=newDeck(G.lastGame);
-  var game=G.deck.shift();G.lastGame=game;
-  if(!Array.isArray(P.cats)||!P.cats.length){P.cats=shuffle(CAT_IDS);if(P.cats[0]===P.lastCat)P.cats.push(P.cats.shift());}
-  var cat=P.cats.shift();P.lastCat=cat;
-  var tri={t:"cat",c:cat}, gm={t:game};
-  G.deal=Math.random()<.5?[tri,gm]:[gm,tri];
+  var take=function(){
+    if(!Array.isArray(G.deck)||!G.deck.length)G.deck=newDeck(G.lastGame);
+    var g=G.deck.shift();G.lastGame=g;return g;
+  };
+  var game=take();
+  /* Most turns: one trivia card and one game. Sometimes: two different games. Never two trivia cards.
+     Not twice running for the same player, and not while a double is waiting on a trivia question. */
+  var both=!P.dbl&&!P.twoLast&&Math.random()<TWO_GAMES;
+  P.twoLast=both;
+  if(both){
+    var g2=take(), n=0;
+    while(g2===game&&n++<6)g2=take();
+    G.deal=[{t:game},{t:g2}];
+  }else{
+    if(!Array.isArray(P.cats)||!P.cats.length){P.cats=shuffle(CAT_IDS);if(P.cats[0]===P.lastCat)P.cats.push(P.cats.shift());}
+    var cat=P.cats.shift();P.lastCat=cat;
+    var tri={t:"cat",c:cat}, gm={t:game};
+    G.deal=Math.random()<.5?[tri,gm]:[gm,tri];
+  }
   G.step="ready";G.event=null;G.space=null;
 }
 function beginTurn(first){
@@ -1854,7 +2003,7 @@ function makeEvent(t,c){
     return {type:"challenge",phase:"show",text:ch[0],secs:ch[1]};
   }
   if(t==="power")return {type:"power",id:grantPower(P)};
-  if(t==="mystery")return {type:"mystery",next:Math.random()<.4?"power":fresh("mystery",["wheel","plinko","challenge","duel","draw","speed","tod","survey","picture","bet","know","vote","hilo","wordp","simon","stopc","wyr","closest","free","pairs","don","ttt"],function(x){return x;})};
+  if(t==="mystery")return {type:"mystery",next:Math.random()<.4?"power":fresh("mystery",["plinko","challenge","duel","draw","speed","tod","survey","picture","bet","know","vote","hilo","wordp","simon","stopc","wyr","closest","free","pairs","don","ttt"],function(x){return x;})};
   give(P,100);sfx.coin();
   return {type:"start"};
 }
@@ -1930,7 +2079,8 @@ function resolveTrivia(choice){
 }
 function readQuestion(ev){
   if(!ev.q)return;
-  say(ev.q.q+" "+ev.q.choices.map(function(c,i){return ev.spy&&ev.spy.indexOf(c)>=0?"":"ABCD".charAt(i)+": "+c+".";}).filter(Boolean).join(" "));
+  var count=RX_QTY.test(ev.q.q)||RX_MATH.test(ev.q.q);        // "How many..." answers are numbers, not years
+  say(speakable(ev.q.q)+" "+ev.q.choices.map(function(c,i){return ev.spy&&ev.spy.indexOf(c)>=0?"":"ABCD".charAt(i)+": "+speakable(c,count)+".";}).filter(Boolean).join(" "),true);
 }
 
 /* ---------- bonus ---------- */
@@ -2503,7 +2653,7 @@ function openHelp(k){
 }
 /* the walkthrough: shown before the very first game, and from the menu any time */
 var GUIDE=[
-  ["Your turn",["Pass the phone to whoever is up.","Flip two cards and pick A or B. One is trivia, the other is a game.","Every card shows what it is worth.","Bad trivia question? Tap the flag for a new one. Wrong score? Fix it in the menu."]],
+  ["Your turn",["Pass the phone to whoever is up.","Flip two cards and pick A or B. Most turns it is trivia or a game. Sometimes it is two games.","Every card shows what it is worth.","Bad trivia question? Tap the flag for a new one. Wrong score? Fix it in the menu."]],
   ["Trivia",["Pick 100, 200 or 300 points. Bigger means harder.","Right wins it. Wrong costs half, and last place gets to steal it for half.","Each new category you get right earns a badge. Four badges pay 300 and a power-up.","Three right in a row pays 100 and makes your questions harder."]],
   ["Games",["Most games pay 150 to 300. Plinko can pay 500.","Some games cost points if you miss or pass. The card tells you.","A new game shows its rules the first time. Tap the ? to see them again."]],
   ["Power-ups",["Win them from the wheel, mystery cards, four badges and halftime. Hold two at most.","Redeal gets you two new cards. Extra turn lets you go again. Tap them after your cards flip.","Spy removes two wrong answers. Tap it on a trivia question.","Shield blocks the next steal against you. It works by itself."]],
@@ -3411,7 +3561,7 @@ function openMenu(confirmEnd){
     openMenu();
   },opts.music?"on":""));
   g.appendChild(item("Read aloud",opts.read?"On":"Off",function(){opts.read=!opts.read;if(!opts.read)hush();save("bt-opts",opts);openMenu();},opts.read?"on":""));
-  if(window.speechSynthesis)g.appendChild(item("Change voice","Try another",nextVoice));
+  if(window.speechSynthesis)g.appendChild(item("Voice",voiceName(currentVoice()),function(){openVoice();}));
   g.appendChild(item("Full screen",isFull()?"On":"Off",function(){goFull();setTimeout(function(){if(menuHost)openMenu();},400);},isFull()?"on":""));
   g.appendChild(item("How to play","Read the rules",function(){closeMenu();openGuide(0);}));
   g.appendChild(item("Hall of fame","Past winners",openFame));
@@ -4452,7 +4602,7 @@ document.addEventListener("pointerdown",function(){
   var k={};setup.players.forEach(function(p){k[p.band]=1;});
   Object.keys(k).forEach(function(b){if(bandById(b).id===b)ensureTrivia(b,false);});
 },true);
-window.__bt={G:function(){return G;},bank:function(){return BANK;},take:function(k,c,d,loose){return takeTrivia(k,c,d,loose);},status:function(){return statusText();},aiOff:function(){return aiOff;},lists:function(){return {SURVEYS:SURVEYS,KNOWS:KNOWS,VOTES:VOTES,WYRS:WYRS,CLOSEST:CLOSEST,DUELS:DUELS,TRUTHS:TRUTHS,DARES:DARES,CHALLENGES:CHALLENGES,DRAWS:DRAWS,WORDS:WORDS};},chr:function(id,m){return chrSvg(id,m);},fast:function(){TS=.08;},slow:function(){TS=1;},next:function(){endTurn();},
+window.__bt={G:function(){return G;},speakable:function(t,k){return speakable(t,k);},voices:function(){loadVoices();return {n:voiceList.length,locale:voiceLocale,names:voiceList.map(voiceName),cur:voiceName(currentVoice())};},dealNow:function(){dealTurn();render();},bank:function(){return BANK;},take:function(k,c,d,loose){return takeTrivia(k,c,d,loose);},status:function(){return statusText();},aiOff:function(){return aiOff;},lists:function(){return {SURVEYS:SURVEYS,KNOWS:KNOWS,VOTES:VOTES,WYRS:WYRS,CLOSEST:CLOSEST,DUELS:DUELS,TRUTHS:TRUTHS,DARES:DARES,CHALLENGES:CHALLENGES,DRAWS:DRAWS,WORDS:WORDS};},chr:function(id,m){return chrSvg(id,m);},fast:function(){TS=.08;},slow:function(){TS=1;},next:function(){endTurn();},
   make:function(t,turn,c){if(typeof turn==="number")G.turn=turn;closeKbd();stopTimers();G.step="event";G.space=t==="cat"?{t:"cat",c:c||"animals"}:{t:t};G.pick=G.pick===0?1:0;G.event=makeEvent(t,c||"animals");render();},
   end:function(){closeKbd();stopTimers();G.phase="over";G.event=null;render();},save:saveGame,render:render,rules:function(v){if(v===undefined)return seenRules;seenRules=v;save("bt-rules",seenRules);},audio:function(){return {ac:AC,out:OUT,musbus:MUSBUS,sfxbus:SFXBUS,mus:MUS,sfx:sfx,opts:opts};},finalNow:function(){stopTimers();G.event=null;startFinal();},halfNow:function(){stopTimers();closeKbd();G.event=null;startHalf();},finish:function(){stopTimers();closeKbd();G.event=null;finishGame();},
   power:function(i,id){var a=powsOf(G.players[i]);if(a.length<2)a.push(id);render();}};
