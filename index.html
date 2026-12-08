@@ -552,6 +552,18 @@ html{box-sizing:border-box;overflow:hidden}
 .galgrid.trio .gpad{height:105px;width:140px}
 .galgrid.trio .gtx{align-items:center}
 
+/* step 12: games sheet tabs, trivia category switches, undo in Draw it */
+.sheet.games .rtop .seg.tabs{flex:none;width:296px}
+.sheet.games .rtop .seg.dial{flex:none;width:286px}
+.sheet.games .rtop .seg.dial button{font-size:14px}
+.sheet.games .rtop .step{margin-left:auto}
+.ggrid.cats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ggrid.cats button{font-size:17px;gap:8px;padding:0 12px}
+.ggrid.cats .pic{flex:none;font-size:24px;color:var(--soft)}
+.ggrid.cats button.on .pic{color:var(--ink)}
+.foot.stack .pair{display:flex;gap:8px}
+.foot.stack .pair .btn{flex:1;min-width:0;padding:0 6px}
+
 </style>
 </head>
 <body>
@@ -742,7 +754,7 @@ grown:{
 
 
 /* age ranges */
-var BANDS=[{id:"k1",l:"Under 8",age:6,from:0},{id:"k2",l:"8 to 12",age:10,from:8},{id:"k3",l:"13 to 17",age:15,from:13},{id:"k4",l:"18 to 29",age:24,from:18},{id:"k5",l:"30 and up",age:40,from:30}];
+var BANDS=[{id:"k1",l:"Under 10",age:8,from:0},{id:"k2",l:"10 to 12",age:10,from:10},{id:"k3",l:"13 to 17",age:15,from:13},{id:"k4",l:"18 to 29",age:24,from:18},{id:"k5",l:"30 and up",age:40,from:30}];
 var OLD_BANDS={b1:"k1",b2:"k2",b3:"k2",b4:"k3",b5:"k4",b6:"k5",b7:"k5",a5:"k1",a7:"k1",a9:"k2",a11:"k2",a14:"k3",a17:"k3",a25:"k4",a35:"k5",a45:"k5",a55:"k5",a65:"k5"};
 function bandFor(age){var b=BANDS[0];BANDS.forEach(function(x){if(age>=x.from)b=x;});return b;}
 function bandById(id){return BANDS.filter(function(b){return b.id===id;})[0]||BANDS[4];}
@@ -1796,7 +1808,7 @@ function ensureParty(){
     "You write party prompts for a family game night played on one shared TV. The players’ age groups are: "+ages.join(", ")+".",
     "Everything must be family-safe and kind, doable in a living room in under a minute, with no phones, no food or drink, no leaving the room, and nothing about bodies, romance, money or school grades. Make them funny and specific, never generic.",
     "Write these, one JSON object per line and nothing else:",
-    (kids?"4 lines {\"k\":\"truthKid\",\"t\":\"a truth question for a child under 8\"}; 4 lines {\"k\":\"dareKid\",\"t\":\"a silly dare for a child under 8\"}; 4 lines {\"k\":\"chalKid\",\"t\":\"a beat-the-clock task for a child under 8, such as naming 4 things in an easy category\",\"s\":15}; ":"")+
+    (kids?"4 lines {\"k\":\"truthKid\",\"t\":\"a truth question for a child under 10\"}; 4 lines {\"k\":\"dareKid\",\"t\":\"a silly dare for a child under 10\"}; 4 lines {\"k\":\"chalKid\",\"t\":\"a beat-the-clock task for a child under 10, such as naming 4 things in an easy category\",\"s\":15}; ":"")+
     "6 lines {\"k\":\"truthBig\",\"t\":\"a truth question for teens and adults\"}; 6 lines {\"k\":\"dareBig\",\"t\":\"a dare for teens and adults\"}; 6 lines {\"k\":\"chalBig\",\"t\":\"a beat-the-clock task, such as naming a number of things in a category or a quick physical feat\",\"s\":20} where s is the seconds allowed, from 10 to 30; "+
     "5 lines {\"k\":\"duel\",\"t\":\"a quick head-to-head contest between two players with an obvious winner\"}; "+
     "8 lines {\"k\":\"know\",\"t\":\"a question about another player that they can answer about themselves, written with {N} where their name goes, such as What is {N}’s favorite pizza topping?\"}; "+
@@ -1866,6 +1878,8 @@ var GAMES=["draw","plinko","wordp","know","tod","simon","picture","closest","spe
 var TWO_OFTEN=.5;
 var TWO_GAMES=.3;                 // how often a turn deals two games instead of trivia and a game
 function gameOn(g){return !(opts.off&&opts.off[g]);}
+function catOn(c){return !(opts.catOff&&opts.catOff[c]);}
+function catsOn(){var l=CAT_IDS.filter(catOn);return l.length?l:CAT_IDS.slice();}
 function newDeck(last){
   var L=GAMES.filter(gameOn), d, g=0;
   if(!L.length)L=GAMES.slice();
@@ -1893,8 +1907,12 @@ function dealTurn(){
     while(g2===game&&n++<6)g2=take();
     G.deal=[{t:game},{t:g2}];
   }else{
-    if(!Array.isArray(P.cats)||!P.cats.length){P.cats=shuffle(CAT_IDS);if(P.cats[0]===P.lastCat)P.cats.push(P.cats.shift());}
-    var cat=P.cats.shift();P.lastCat=cat;
+    var cat, tries=0;
+    do{
+      if(!Array.isArray(P.cats)||!P.cats.length){P.cats=shuffle(catsOn());if(P.cats.length>1&&P.cats[0]===P.lastCat)P.cats.push(P.cats.shift());}
+      cat=P.cats.shift();
+    }while(!catOn(cat)&&tries++<40);          // a category switched off since this player's list was built is skipped
+    P.lastCat=cat;
     var tri={t:"cat",c:cat}, gm={t:game};
     G.deal=Math.random()<.5?[tri,gm]:[gm,tri];
   }
@@ -1993,8 +2011,8 @@ function makeEvent(t,c){
   var P=cur(), kid=tier(P.age)==="kid";
   if(t==="cat")return {type:"trivia",mode:"normal",cat:c,phase:"pick"};
   if(t==="free")return {type:"trivia",mode:"normal",cat:null,phase:"cat"};
-  if(t==="nobrainer")return {type:"trivia",mode:"nobrainer",cat:rnd(CAT_IDS),phase:"intro"};
-  if(t==="bet")return {type:"trivia",mode:"bet",cat:rnd(CAT_IDS),phase:"pick"};
+  if(t==="nobrainer")return {type:"trivia",mode:"nobrainer",cat:rnd(catsOn()),phase:"intro"};
+  if(t==="bet")return {type:"trivia",mode:"bet",cat:rnd(catsOn()),phase:"pick"};
   if(t==="tod")return {type:"tod",phase:"pick"};
   if(t==="survey")return newSurvey();
   if(t==="picture")return newPicture();
@@ -2614,10 +2632,10 @@ function flagSvg(s){
   return svg;
 }
 /* ================= how to play: one rules card per game, shown the first time it comes up ================= */
-function small(p){return !p.members&&bandFor(p.age).id==="k1";}                      // under 8: never loses points
+function small(p){return !p.members&&bandFor(p.age).id==="k1";}                      // the youngest group: never loses points
 /* take points away. Returns how many really came off. */
 function lose(p,n){if(small(p)||!(n>0))return 0;var t=Math.min(n,p.score);if(t)give(p,-t);return t;}
-function lossLine(p,took){return small(p)?"Under 8, so no points lost.":took?"−"+took+" points.":"Nothing to lose at zero.";}
+function lossLine(p,took){return small(p)?"Under 10, so no points lost.":took?"−"+took+" points.":"Nothing to lose at zero.";}
 var RULES={
   trivia:{n:"Trivia",e:"question",w:"Up to 300",pen:1,v:2,r:["Pick 100, 200 or 300 points. Bigger means harder.","Right wins it. Wrong costs half, and last place gets to steal it.","Each new category you get right earns a badge. Four badges pay 300 and a power-up.","Three right in a row pays 100 and makes your questions harder."]},
   nobrainer:{n:"No-brainer",e:"🧠",w:"+150 or −100",pen:1,r:["One easy question you should know.","Right wins 150. Wrong costs 100."]},
@@ -2654,7 +2672,7 @@ function ruleKey(ev){
 function ruleText(k){return RULES[k].n+". "+RULES[k].r.join(" ");}
 function ruleLines(k){
   var R=RULES[k], box=el("div",{class:"rlines"},R.r.map(function(t,i){return el("p",{},[el("span",{class:"n",text:String(i+1)}),el("span",{text:t})]);}));
-  if(R.pen&&G.players.some(small))box.appendChild(el("p",{class:"soft",text:"Players under 8 never lose points."}));
+  if(R.pen&&G.players.some(small))box.appendChild(el("p",{class:"soft",text:"Players under 10 never lose points."}));
   return box;
 }
 /* the first time a game comes up it explains itself inside the card */
@@ -2688,7 +2706,7 @@ var GUIDE=[
   ["Trivia",["Pick 100, 200 or 300 points. Bigger means harder.","Right wins it. Wrong costs half, and last place gets to steal it for half.","Each new category you get right earns a badge. Four badges pay 300 and a power-up.","Three right in a row pays 100 and makes your questions harder."]],
   ["Games",["Most games pay 150 to 300. Plinko can pay 500.","Some games cost points if you miss or pass. The card tells you.","A new game shows its rules the first time. Tap the ? to see them again."]],
   ["Power-ups",["Win them from the wheel, mystery cards, four badges and halftime. Hold two at most.","Redeal gets you two new cards. Extra turn lets you go again. Tap them after your cards flip.","Spy removes two wrong answers. Tap it on a trivia question.","Shield blocks the next steal against you. It works by itself."]],
-  ["Winning",["Scores never drop below zero, and players under 8 never lose points.","Halftime: everybody plays one closest-guess question, and last place gets a free power-up.","The game ends with a final wager: pick a category and bet your points.","Most points wins. A tie goes to a closest-guess tiebreaker."]]
+  ["Winning",["Scores never drop below zero, and players under 10 never lose points.","Halftime: everybody plays one closest-guess question, and last place gets a free power-up.","The game ends with a final wager: pick a category and bet your points.","Most points wins. A tie goes to a closest-guess tiebreaker."]]
 ];
 function openGuide(i){
   closeHelp();
@@ -2779,7 +2797,7 @@ function stepTurn(){
   G.turn=G.players.indexOf(teamUp(G.teams[G.slot%k]));
 }
 function foes(P){return G.players.filter(function(x){return x!==P&&side(x)!==side(P);});}
-/* who gets the steal after a miss: last place, or for an under-8 question only the next-youngest player */
+/* who gets the steal after a miss: last place, or for a question from the youngest group only the next-youngest player */
 function stealerFor(P){
   var mine=side(P), R=rows(), n=R.length, cand=R.filter(function(x){return x!==mine;});
   if(!cand.length)return null;
@@ -3015,12 +3033,12 @@ function nextFinal(){
   }
   if(F.stage==="bid"){
     G.turn=F.order[F.i];
-    G.event={type:"bid",phase:"cat",cats:shuffle(CAT_IDS).slice(0,3),cat:null,text:""};
+    G.event={type:"bid",phase:"cat",cats:shuffle(catsOn()).slice(0,3),cat:null,text:""};
     saveGame();sfx.card();render();return;
   }
   if(F.i>=n){finishGame();return;}
   G.turn=F.order[n-1-F.i];                                            // questions run the other way: last place first
-  var P=cur(), b=F.bids[rowOf(side(P))]||{cat:rnd(CAT_IDS),bid:0};
+  var P=cur(), b=F.bids[rowOf(side(P))]||{cat:rnd(catsOn()),bid:0};
   G.event={type:"trivia",mode:"final",cat:b.cat,phase:"go",bid:b.bid,fdiff:(P.lvl||0)>0?"hard":"medium"};
   saveGame();
   ensureTrivia(pk(P.age),false);
@@ -3599,7 +3617,7 @@ function openMenu(confirmEnd){
   g.appendChild(item("Read aloud",opts.read?"On":"Off",function(){opts.read=!opts.read;if(!opts.read)hush();save("bt-opts",opts);openMenu();},opts.read?"on":""));
   if(window.speechSynthesis)g.appendChild(item("Voice",voiceName(currentVoice()),function(){openVoice();}));
   g.appendChild(item("Full screen",isFull()?"On":"Off",function(){goFull();setTimeout(function(){if(menuHost)openMenu();},400);},isFull()?"on":""));
-  g.appendChild(item("Games",gamesOn()===gameList().length?"All on":gamesOn()+" of "+gameList().length+" on",function(){openGames();}));
+  g.appendChild(item("Games and trivia",switchCount()?switchCount()+" switched off":"All on",function(){openGames();}));
   g.appendChild(item("How to play","Read the rules",function(){closeMenu();openGuide(0);}));
   g.appendChild(item("Hall of fame","Past winners",openFame));
   if(G.phase==="play")g.appendChild(item("Fix a score","Add or take off",openFix));
@@ -3801,7 +3819,10 @@ function stageDraw(ev,P,body,next){
     side.appendChild(timerBar(ev));
     side.appendChild(el("p",{class:"kicker",text:"Eyes open! Guess out loud."}));
     side.appendChild(el("div",{class:"foot stack"},[
-      el("button",{class:"btn ghost",type:"button",text:"Clear",on:{click:function(){ev.strokes.length=0;paintPad(pad,ev.strokes);sfx.tap();}}}),
+      el("div",{class:"pair"},[
+        el("button",{class:"btn ghost",type:"button",text:"Undo",on:{click:function(){if(ev.strokes.length){ev.strokes.pop();paintPad(pad,ev.strokes);}sfx.tap();}}}),
+        el("button",{class:"btn ghost",type:"button",text:"Clear",on:{click:function(){ev.strokes.length=0;paintPad(pad,ev.strokes);sfx.tap();}}})
+      ]),
       el("button",{class:"btn ghost",type:"button",text:"Give up",on:{click:function(){clearInterval(gameTimer);ev.phase="done";ev.got=false;sfx.bad();renderStage();}}}),
       el("button",{class:"btn",type:"button",text:"Got it!",on:{click:function(){clearInterval(gameTimer);ev.phase=G.players.length>1?"who":"done";ev.got=true;if(ev.phase==="done"){give(P,150);sfx.good();}renderStage();}}})
     ]));
@@ -4131,7 +4152,11 @@ function banFace(mood,text){
    BANK[band][category][difficulty] = rows of [question, right, wrong, wrong, wrong, fun fact].
    It works with no connection. Live questions, when there are any, are still used first. */
 var NEAR={k1:["k2"],k2:["k3","k1"],k3:["k4","k2"],k4:["k5","k3"],k5:["k4","k3"]};
-function bankRows(k,cat,d){var b=BANK[k];return (b&&b[cat]&&b[cat][d])||[];}
+/* The youngest group is now Under 10, so its questions sit one notch up: what was medium is its easy,
+   what was hard is its medium, and its hard is the easy set written for 10 to 12. */
+var UP={easy:["k1","medium"],medium:["k1","hard"],hard:["k2","easy"]};
+function rawRows(k,cat,d){var b=BANK[k];return (b&&b[cat]&&b[cat][d])||[];}
+function bankRows(k,cat,d){return k==="k1"&&UP[d]?rawRows(UP[d][0],cat,UP[d][1]):rawRows(k,cat,d);}
 function bankOk(r){return !flagged[r[0]]&&!wasSeen("bad",r[0]);}
 function bankQ(r){return {q:r[0],answer:r[1],choices:shuffle(r.slice(1,5)),fact:r[5]||"",e:""};}
 function bankFresh(rows,cat){
@@ -4147,6 +4172,7 @@ function bankTake(k,cat,diff,step){
   if(step===0)r=bankFresh(bankRows(k,cat,diff),cat);
   else if(step===1){
     [D[i-1],D[i+1],D[i-2],D[i+2]].forEach(function(d){if(!r&&d)r=bankFresh(bankRows(k,cat,d),cat);});
+    if(!r&&k==="k1")r=bankFresh(rawRows("k1",cat,"easy"),cat);          // the gentlest set is the last thing to fall back on
   }else if(step===2){
     (NEAR[k]||[]).forEach(function(n){
       var older=BANDS.map(function(b){return b.id;}).indexOf(n)>BANDS.map(function(b){return b.id;}).indexOf(k);
@@ -4162,10 +4188,10 @@ function bankTake(k,cat,diff,step){
   return r?bankQ(r):null;
 }
 function bankLeft(){
-  var n=0,keys={};
+  var keys={}, got={}, n=0;
   G.players.forEach(function(p){keys[pk(p.age)]=1;});
   Object.keys(keys).forEach(function(k){CAT_IDS.forEach(function(c){["easy","medium","hard"].forEach(function(d){
-    bankRows(k,c,d).forEach(function(r){if(bankOk(r)&&!wasSeen("q",r[0]))n++;});});});});
+    bankRows(k,c,d).forEach(function(r){if(!got[r[0]]&&bankOk(r)&&!wasSeen("q",r[0])){got[r[0]]=1;n++;}});});});});
   return n;
 }
 sampleP.then(function(s){if(!s){aiOff=true;refreshStatus();}});        // outside Claude there is no live writer; say so up front
@@ -4185,32 +4211,55 @@ var XTRA={"SURVEYS":[{"q":"Name something you find in a kitchen junk drawer.","a
 var MIN_GAMES=6;
 function gameList(){var u=[];GAMES.forEach(function(g){if(u.indexOf(g)<0)u.push(g);});return u;}
 function gamesOn(){return gameList().filter(gameOn).length;}
-function openGames(quiet){
+var MIN_CATS=4;
+function switchCount(){return gameList().filter(function(g){return !gameOn(g);}).length+CAT_IDS.filter(function(c){return !catOn(c);}).length;}
+function openGames(quiet,tab){
   closeMenu();closeHelp();
   if(!quiet)sfx.tap();
-  var all=gameList().slice().sort(function(a,b){return TYPES[a].n<TYPES[b].n?-1:1;}), on=gamesOn();
-  var two=opts.two===0||opts.two===2?opts.two:1;
-  var grid=el("div",{class:"ggrid"});
-  all.forEach(function(g){
-    var is=gameOn(g);
-    grid.appendChild(el("button",{type:"button",class:is?"on":"","aria-pressed":is?"true":"false",on:{click:function(){
-      if(is&&on<=MIN_GAMES){toast("Keep at least "+MIN_GAMES+" games on.");sfx.bad();return;}
-      if(!opts.off||typeof opts.off!=="object")opts.off={};
-      if(is)opts.off[g]=1;else delete opts.off[g];
-      save("bt-opts",opts);sfx.tap();openGames(true);
-    }}},[el("span",{class:"gmark",text:is?"✓":"✕"}),el("span",{class:"gname",text:TYPES[g].n})]));
+  tab=tab==="cats"?"cats":"games";
+  var two=opts.two===0||opts.two===2?opts.two:1, grid, on, total, noun;
+  if(tab==="games"){
+    var all=gameList().slice().sort(function(a,b){return TYPES[a].n<TYPES[b].n?-1:1;});
+    on=gamesOn();total=all.length;noun="game";
+    grid=el("div",{class:"ggrid"});
+    all.forEach(function(g){
+      var is=gameOn(g);
+      grid.appendChild(el("button",{type:"button",class:is?"on":"","aria-pressed":is?"true":"false",on:{click:function(){
+        if(is&&on<=MIN_GAMES){toast("Keep at least "+MIN_GAMES+" games on.");sfx.bad();return;}
+        if(!opts.off||typeof opts.off!=="object")opts.off={};
+        if(is)opts.off[g]=1;else delete opts.off[g];
+        save("bt-opts",opts);sfx.tap();openGames(true,tab);
+      }}},[el("span",{class:"gmark",text:is?"✓":"✕"}),el("span",{class:"gname",text:TYPES[g].n})]));
+    });
+  }else{
+    on=catsOn().length;total=CAT_IDS.length;noun="category";
+    grid=el("div",{class:"ggrid cats"});
+    CAT_IDS.forEach(function(c){
+      var is=catOn(c);
+      grid.appendChild(el("button",{type:"button",class:is?"on":"","aria-pressed":is?"true":"false",on:{click:function(){
+        if(is&&on<=MIN_CATS){toast("Keep at least "+MIN_CATS+" categories on.");sfx.bad();return;}
+        if(!opts.catOff||typeof opts.catOff!=="object")opts.catOff={};
+        if(is)opts.catOff[c]=1;else delete opts.catOff[c];
+        save("bt-opts",opts);sfx.tap();openGames(true,tab);
+      }}},[el("span",{class:"gmark",text:is?"✓":"✕"}),pic(CATS[c].e),el("span",{class:"gname",text:CATS[c].n})]));
+    });
+  }
+  var tabs=el("div",{class:"seg tabs"});
+  [["games","Games"],["cats","Trivia categories"]].forEach(function(o){
+    var is=tab===o[0];
+    tabs.appendChild(el("button",{type:"button",class:is?"on":"",text:o[1],"aria-pressed":is?"true":"false",on:{click:function(){if(!is)openGames(false,o[0]);}}}));
   });
-  var seg=el("div",{class:"seg"});
+  var seg=el("div",{class:"seg dial"});
   [[0,"Off"],[1,"Sometimes"],[2,"Often"]].forEach(function(o){
     var is=two===o[0];
-    seg.appendChild(el("button",{type:"button",class:is?"on":"",text:o[1],"aria-pressed":is?"true":"false",on:{click:function(){opts.two=o[0];save("bt-opts",opts);sfx.tap();openGames(true);}}}));
+    seg.appendChild(el("button",{type:"button",class:is?"on":"",text:o[1],"aria-pressed":is?"true":"false",on:{click:function(){opts.two=o[0];save("bt-opts",opts);sfx.tap();openGames(true,tab);}}}));
   });
-  helpHost=el("div",{class:"sheet help games",role:"dialog","aria-label":"Games"},[
-    el("div",{class:"rtop"},[logoEl(),el("h3",{text:"Games"}),el("span",{class:"step",text:"Two games in one turn"}),seg]),
+  helpHost=el("div",{class:"sheet help games",role:"dialog","aria-label":"Games and trivia categories"},[
+    el("div",{class:"rtop"},[tabs,el("span",{class:"step",text:"Two-game turns"}),seg]),
     grid,
     el("div",{class:"foot"},[
-      el("p",{class:"status",text:on+" of "+all.length+" on. Tap a game to turn it off or on. Changes start on the next turn."}),
-      on<all.length?el("button",{class:"btn ghost",type:"button",text:"All on",on:{click:function(){opts.off={};save("bt-opts",opts);sfx.tap();openGames(true);}}}):null,
+      el("p",{class:"status",text:on+" of "+total+" on. Tap a "+noun+" to turn it off or on. Changes start on the next turn."}),
+      on<total?el("button",{class:"btn ghost",type:"button",text:"All on",on:{click:function(){if(tab==="games")opts.off={};else opts.catOff={};save("bt-opts",opts);sfx.tap();openGames(true,tab);}}}):null,
       el("button",{class:"btn","data-focus":true,type:"button",text:"Done",on:{click:function(){closeHelp();openMenu();}}})
     ])
   ]);
@@ -4413,7 +4462,7 @@ function stageTrivia(ev,P,body,head,next,kid){
   if(ev.phase==="cat"){
     body.appendChild(el("p",{class:"kicker",text:"Your pick. Choose any category."}));
     var g=el("div",{class:"grid4"});
-    CAT_IDS.forEach(function(c,i){
+    catsOn().forEach(function(c,i){
       g.appendChild(el("button",{class:"pick",type:"button",style:"--i:"+i,on:{click:function(){ev.cat=c;ev.phase="pick";ev.shown=false;sfx.tap();renderStage();}}},[pic(CATS[c].e),el("span",{text:CATS[c].n})]));
     });
     body.appendChild(g);return;
@@ -4433,7 +4482,7 @@ function stageTrivia(ev,P,body,head,next,kid){
         g2.appendChild(el("button",{class:"pick",type:"button",style:"--i:"+i,on:{click:function(){ev.shown=false;askTrivia(ev,"medium",w);}}},[el("b",{text:String(w)}),el("span",{text:w===cap&&P.score>0&&bets.length>1?"All in":i===0?"Play it safe":"Half"})]));
       });
     }else if(ev.mode==="bet"){
-      body.appendChild(el("p",{class:"kicker",text:"Big bet on "+CATS[ev.cat].n+". Right, you win your bet. "+(small(P)?"Under 8, so a miss costs nothing.":"Wrong, you lose it.")+" You have "+P.score+" points."}));
+      body.appendChild(el("p",{class:"kicker",text:"Big bet on "+CATS[ev.cat].n+". Right, you win your bet. "+(small(P)?"Under 10, so a miss costs nothing.":"Wrong, you lose it.")+" You have "+P.score+" points."}));
       [100,200,300].forEach(function(w,i){
         var b=el("button",{class:"pick",type:"button",style:"--i:"+i,on:{click:function(){ev.shown=false;askTrivia(ev,"medium",w);}}},[el("b",{text:String(w)}),el("span",{text:"Bet "+w})]);
         if(w>Math.max(100,P.score))b.disabled=true;
@@ -4746,7 +4795,7 @@ document.addEventListener("pointerdown",function(){
   var k={};setup.players.forEach(function(p){k[p.band]=1;});
   Object.keys(k).forEach(function(b){if(bandById(b).id===b)ensureTrivia(b,false);});
 },true);
-window.__bt={G:function(){return G;},speakable:function(t,k){return speakable(t,k);},voices:function(){loadVoices();return {n:voiceList.length,locale:voiceLocale,names:voiceList.map(voiceName),cur:voiceName(currentVoice())};},dealNow:function(){dealTurn();render();},opts:function(){return opts;},games:function(){return {on:gamesOn(),all:gameList(),deck:newDeck(null)};},openGames:function(){openGames(true);},openAwards:function(){openAwards(true);},openGallery:function(n){openGallery(n||0);},PK:function(){return PK;},keep:function(ev,P){artKeep(ev,P);},bank:function(){return BANK;},take:function(k,c,d,loose){return takeTrivia(k,c,d,loose);},status:function(){return statusText();},aiOff:function(){return aiOff;},lists:function(){return {SURVEYS:SURVEYS,KNOWS:KNOWS,VOTES:VOTES,WYRS:WYRS,CLOSEST:CLOSEST,DUELS:DUELS,TRUTHS:TRUTHS,DARES:DARES,CHALLENGES:CHALLENGES,DRAWS:DRAWS,WORDS:WORDS};},chr:function(id,m){return chrSvg(id,m);},fast:function(){TS=.08;},slow:function(){TS=1;},next:function(){endTurn();},
+window.__bt={G:function(){return G;},speakable:function(t,k){return speakable(t,k);},voices:function(){loadVoices();return {n:voiceList.length,locale:voiceLocale,names:voiceList.map(voiceName),cur:voiceName(currentVoice())};},dealNow:function(){dealTurn();render();},opts:function(){return opts;},games:function(){return {on:gamesOn(),all:gameList(),deck:newDeck(null)};},openGames:function(t){openGames(true,t);},cats:function(){return catsOn();},bankRows:function(k,c,d){return bankRows(k,c,d).map(function(r){return r[0];});},openAwards:function(){openAwards(true);},openGallery:function(n){openGallery(n||0);},PK:function(){return PK;},keep:function(ev,P){artKeep(ev,P);},bank:function(){return BANK;},take:function(k,c,d,loose){return takeTrivia(k,c,d,loose);},status:function(){return statusText();},aiOff:function(){return aiOff;},lists:function(){return {SURVEYS:SURVEYS,KNOWS:KNOWS,VOTES:VOTES,WYRS:WYRS,CLOSEST:CLOSEST,DUELS:DUELS,TRUTHS:TRUTHS,DARES:DARES,CHALLENGES:CHALLENGES,DRAWS:DRAWS,WORDS:WORDS};},chr:function(id,m){return chrSvg(id,m);},fast:function(){TS=.08;},slow:function(){TS=1;},next:function(){endTurn();},
   make:function(t,turn,c){if(typeof turn==="number")G.turn=turn;closeKbd();stopTimers();G.step="event";G.space=t==="cat"?{t:"cat",c:c||"animals"}:{t:t};G.pick=G.pick===0?1:0;G.event=makeEvent(t,c||"animals");render();},
   end:function(){closeKbd();stopTimers();G.phase="over";G.event=null;render();},save:saveGame,render:render,rules:function(v){if(v===undefined)return seenRules;seenRules=v;save("bt-rules",seenRules);},audio:function(){return {ac:AC,out:OUT,musbus:MUSBUS,sfxbus:SFXBUS,mus:MUS,sfx:sfx,opts:opts};},finalNow:function(){stopTimers();G.event=null;startFinal();},halfNow:function(){stopTimers();closeKbd();G.event=null;startHalf();},finish:function(){stopTimers();closeKbd();G.event=null;finishGame();},
   power:function(i,id){var a=powsOf(G.players[i]);if(a.length<2)a.push(id);render();}};
