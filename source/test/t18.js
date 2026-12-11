@@ -64,7 +64,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
   const sk=page.locator('.sheet.guide .btn',{hasText:'Skip'});if(await sk.count())await sk.click();
   await page.evaluate(()=>window.__bt.fast());
   // one trivia question for every age group, offline, from the built-in set
-  const cats=["music","movies","tv","sports","animals","games","sci","world","history","food","riddles","life"];
+  const cats=["movies","toons","heroes","music","vgames","games","sports","animals","sci","space","world","usa","history","food","riddles","life"];
   let got=0,withFact=0,bad=[];
   for(let pi=0;pi<5;pi++)for(const c of cats){
     await page.evaluate(([pi,c])=>{window.__bt.make('cat',pi,c);},[pi,c]);
@@ -74,7 +74,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
     if(q&&q.n===4&&q.has){got++;if(q.f)withFact++;}else bad.push(pi+':'+c+':'+JSON.stringify(q));
     if(pi===2&&c==='sci'){a=await audit(page);ok(a.issues.length===0&&a.minfs>=14,'question card clean offline '+a.issues.join('; '));await page.screenshot({path:path.join(__dirname,'shots','app-question.png')});}
   }
-  ok(got===60,'a question for all 5 age groups x 12 categories offline: '+got+'/60 '+bad.slice(0,3).join(' '));
+  ok(got===80,'a question for all 5 age groups x 16 categories offline: '+got+'/80 '+bad.slice(0,3).join(' '));
   console.log('note questions with a fun fact: '+withFact+'/60');
   // saved game survives a reload offline
   await page.evaluate(()=>{window.__bt.next();});await page.waitForTimeout(200);

@@ -418,5 +418,68 @@ rep("""text:"?",on:{click:function(){openHelp(rk);}}}):null,
     !gate&&canSwap(ev)?el("button",{class:"qbtn newb",type:"button","aria-label":"Deal a new one",text:"New one",on:{click:swapNow}}):null,
     el("span",{class:"sp1"})""")
 rep('window.__bt={G:function(){return G;},','window.__bt={G:function(){return G;},canSwap:function(){return canSwap(G.event);},swap:swapNow,more:function(){return MORE.slice();},chr:chrSvg,')
+# ---- step 14B: sixteen trivia categories
+import re as _re
+_a=src.index('var CATS={'); _b=src.index('var CAT_IDS=['); _c=src.index('\n',_b)
+src=src[:_a]+r'''var CATS={
+  movies:{n:"Movies & TV",e:"film",c:"#C62839",d:"popular films and TV series: characters, plots, actors and famous moments. No cartoons and no superheroes; those have their own categories"},
+  toons:{n:"Disney & cartoons",e:"toon",c:"#8E5CF7",d:"Disney and Pixar movies, animated movies, cartoons, kids’ shows and anime"},
+  heroes:{n:"Superheroes",e:"hero",c:"#C99A00",d:"superheroes and villains from comics, movies and shows: Marvel, DC and others"},
+  music:{n:"Music",e:"music",c:"#E0408F",d:"songs, singers, bands and soundtracks across eras and styles"},
+  vgames:{n:"Video games",e:"pad",c:"#12A87B",d:"video games, consoles, characters and game history"},
+  games:{n:"Board games & toys",e:"dice",c:"#F08A00",d:"board games, card games, toys, puzzles and playground games. No video games"},
+  sports:{n:"Sports",e:"sports",c:"#1B7F45",d:"the Green Bay Packers first, then the NFL, NBA, MLB and NHL"},
+  animals:{n:"Animals",e:"paw",c:"#5A9A1F",d:"animals, insects, sea life, birds and dinosaurs"},
+  sci:{n:"Science",e:"sci",c:"#0FA3B1",d:"the human body, weather, plants, technology and how things work. No outer space"},
+  space:{n:"Space",e:"planet",c:"#5568A8",d:"planets, the Moon, the Sun, stars, astronauts and space missions"},
+  world:{n:"World",e:"world",c:"#2F80ED",d:"countries, cities, landmarks and maps outside the United States"},
+  usa:{n:"Wisconsin & USA",e:"usa",c:"#B5485D",d:"Wisconsin first, then U.S. states, cities, landmarks, symbols and maps"},
+  history:{n:"History",e:"history",c:"#9A5B2E",d:"famous people, inventions, presidents and big events"},
+  food:{n:"Food",e:"food",c:"#E2572B",d:"food, drinks, restaurants, candy and cooking"},
+  riddles:{n:"Riddles",e:"keyic",c:"#B0379B",d:"riddles, trick questions and brain teasers; the question is the riddle and the choices are possible answers"},
+  life:{n:"Smarts",e:"life",c:"#4B5BD6",d:"words, spelling, math, money and everyday know-how"}
+};
+Object.defineProperty(CATS,"tv",{value:CATS.movies,enumerable:false});     // a game saved before TV merged into Movies still opens
+var CAT_IDS=["movies","toons","heroes","music","vgames","games","sports","animals","sci","space","world","usa","history","food","riddles","life"];'''+src[_c:]
+def _line(start,new):
+    global src
+    a=src.index('\n  '+start)+1; b=src.index('\n',a)
+    src=src[:a]+new+src[b:]
+_line('movies:["Disney animated movies|4"','''  movies:["The Lord of the Rings and The Hobbit|10","Star Wars|6","popular sports movies|10","crime and mob movies|17","Twilight|12","Harry Potter|8","blockbuster action movies|13","comedies|13","movie villains|8","hit movies of the 1980s and 1990s|25","famous movie lines|16","Stranger Things|12","popular Netflix shows|13","sitcoms|14","game shows and reality TV|12","TV theme songs|16","hit TV of the 1990s and 2000s|25","live-action kids’ and family movies|4|12","The Walking Dead, Breaking Bad and Game of Thrones|17"],
+  toons:["Disney animated movies|4","Pixar movies|4","DreamWorks and Illumination animated movies|4","Bluey|4|10","cartoons|4","kids’ TV shows|4|10","Disney songs and characters|4","anime|10","classic cartoons of the 1980s and 1990s|20","The Simpsons and other grown-up cartoons|14","Disney parks and Disney history|10","animated movie villains|6"],
+  heroes:["Marvel heroes|6","DC heroes: Batman, Superman and Wonder Woman|6","Spider-Man|4","the Avengers movies|8","superhero villains|8","superhero powers and gadgets|4","secret identities and sidekicks|6","comic book history|14","superhero TV shows and cartoons|6","the X-Men and other teams|10"],''')
+_line('tv:["Bluey|4"','')
+src=src.replace('\n\n  music:["Disney songs|4"','\n  music:["Disney songs|4"',1)
+_line('games:["classic board games|6"','''  games:["classic board games|6","card games|8","chess and checkers|8","playground and backyard games|4|10","puzzles and toys|4","party games|12","LEGO and building toys|4","famous toys through the years|8","dice and tabletop games|10"],
+  vgames:["video games|6","Minecraft and Roblox|6|17","Nintendo and Mario|6","Pokémon|6","arcade and retro video games|16","game consoles through the years|10","Zelda, Sonic and other classic heroes|8","today’s most popular games|8"],''')
+_line('sci:["the human body|4"','''  sci:["the human body|4","weather|4","plants and trees|4","oceans|6","inventions and machines|8","kitchen chemistry|8","rocks, volcanoes and earthquakes|6","energy and electricity|8","the five senses|4|8","famous scientists|12","technology and computers|10","medicine and health|14"],
+  space:["the planets|4","the Moon|4","the Sun and stars|4","astronauts and living in space|4","rockets and space missions|6","NASA and the Moon landings|8","galaxies and black holes|10","comets, asteroids and meteors|6","telescopes and discoveries|10","the space race|12"],''')
+_line('world:["U.S. states and capitals|8"','''  world:["world capitals|12","famous landmarks around the world|6","rivers, lakes and mountains of the world|8","flags of the world|8","languages and greetings|8","islands and oceans|8","famous world cities|10","deserts, jungles and the poles|4","world wonders|10","countries and continents|4","Canada and Mexico|8"],
+  usa:["Wisconsin|4","Wisconsin cities, lakes and landmarks|8","Wisconsin and the Midwest|8","U.S. states and capitals|8","famous American landmarks|6","national parks|8","American cities|10","state nicknames, flags and symbols|8","American rivers, lakes and mountains|8","the 50 states on the map|6"],''')
+rep('kid:{"Animals":"animals","Colors and shapes":"life","Numbers":"life","Food":"food","Fairy tales":"life","Nature":"sci","My body":"sci","Space and sky":"sci"}','kid:{"Animals":"animals","Colors and shapes":"life","Numbers":"life","Food":"food","Fairy tales":"life","Nature":"sci","My body":"sci","Space and sky":"space"}')
+rep('teen:{"Sports":"sports","Video games":"games","Science":"sci","Geography":"world","Space":"sci",','teen:{"Sports":"sports","Video games":"vgames","Science":"sci","Geography":"world","Space":"space",')
+rep('grown:{"Movies and TV":"tv",','grown:{"Movies and TV":"movies",')
+rep('"Sports":"sports","Wisconsin":"world",','"Sports":"sports","Wisconsin":"usa",')
+rep('function add(bt,cat,diff,row,group){INDEX[bt].push({cat:OV[row[0]]||cat,','function add(bt,cat,diff,row,group){cat=OV[row[0]]||cat;if(cat==="tv")cat="movies";INDEX[bt].push({cat:cat,')
+rep('var IC={','''var IC={
+  toon:['<path d="M4 20.5L13.5 11"/><path d="M16.5 2.8l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z" fill="currentColor"/><path d="M6.5 4.5v3M5 6h3M19.5 15v3M18 16.500h3"/>'],
+  hero:['<path d="M2.5 8.5c3.200-1.400 6.400-1.300 9.500.400 3.100-1.700 6.300-1.800 9.500-.400.200 5.300-2.300 8.500-5.500 8.500-1.900 0-3-1.300-4-3-1 1.700-2.100 3-4 3-3.200 0-5.700-3.200-5.500-8.500z"/><path d="M6.200 11.800c1.200-.9 2.500-.9 3.600 0M14.200 11.800c1.100-.9 2.400-.9 3.600 0"/>'],
+  pad:['<path d="M6.500 7h11a4.500 4.500 0 0 1 4.400 5.400l-.9 4.300a2.400 2.400 0 0 1-4.300.9L15.500 16h-7l-1.200 1.600a2.400 2.400 0 0 1-4.300-.9l-.9-4.300A4.500 4.500 0 0 1 6.500 7z"/><path d="M7.500 10v3M6 11.500h3"/><circle cx="15.500" cy="10.400" r=".95" fill="currentColor"/><circle cx="17.700" cy="12.600" r=".95" fill="currentColor"/>'],
+  planet:['<circle cx="12" cy="12" r="5.500"/><path d="M7 14.300c-3 1.700-4.800 3.200-4.300 4.100.7 1.300 5.600-.200 10.800-3.200s8.800-6.500 8.100-7.800c-.5-.900-2.800-.600-5.900.700"/><path d="M19.500 2.500v2.400M18.300 3.700h2.400"/>'],
+  usa:['<path d="M4.500 21.500V3"/><path d="M4.500 4.200c3-1.600 5 1.400 8 0s4.500-.800 7 0v9c-2.500-.800-4-1.400-7 0s-5-1.600-8 0"/><path d="M8.500 6.300l.7 1.400 1.500.2-1.100 1.100.3 1.500-1.400-.7-1.400.7.3-1.500-1.100-1.100 1.500-.2z" fill="currentColor" stroke="none"/>'],''')
+rep('''    var g=el("div",{class:"grid4"});
+    catsOn().forEach(function(c,i){''','''    var g=el("div",{class:"grid4 catpick"+(catsOn().length>12?" many":"")});
+    catsOn().forEach(function(c,i){''')
+assert '"tv"' not in src[src.index('var SUBS={'):src.index('function topicFor(')]
+# old saved games: the TV category folded into Movies & TV
+rep('cats:Array.isArray(p.cats)?p.cats.filter(function(c){return CATS[c];}):[],lastCat:p.lastCat||null,','cats:catFix(p.cats),lastCat:p.lastCat==="tv"?"movies":p.lastCat||null,')
+rep('badges:Array.isArray(p.badges)?p.badges.filter(function(c){return CATS[c];}):[]','badges:catFix(p.badges)')
+rep('badges:Array.isArray(T.badges)?T.badges.filter(function(c){return CATS[c];}):[]','badges:catFix(T.badges)')
+rep('function resumeGame(){','function catFix(l){var o=[];(Array.isArray(l)?l:[]).forEach(function(c){if(c==="tv")c="movies";if(CATS[c]&&o.indexOf(c)<0)o.push(c);});return o;}\nfunction resumeGame(){')
+rep('window.__bt={G:function(){return G;},','window.__bt={G:function(){return G;},catInfo:function(){return {ids:CAT_IDS.slice(),cats:CAT_IDS.map(function(c){return {id:c,n:CATS[c].n,e:CATS[c].e,c:CATS[c].c,d:CATS[c].d,icon:!!IC[CATS[c].e],subs:(SUBS[c]||[]).length};}),tv:CATS.tv===CATS.movies,subKeys:Object.keys(SUBS),index:(function(){var o={};Object.keys(INDEX).forEach(function(b){INDEX[b].forEach(function(x){o[x.cat]=(o[x.cat]||0)+1;});});return o;})()};},topic:function(c,a){return topicFor(c,a);},resume:function(){return resumeGame();},')
+rep('body.appendChild(el("p",{class:"kicker",text:"Your pick. Choose any category."}));','if(catsOn().length<=12)body.appendChild(el("p",{class:"kicker",text:"Your pick. Choose any category."}));')
+# a squeezed player name in the card header: first name only, and hidden if even that will not fit
+rep('el("span",{class:"sp1"}),el("span",{class:"pname",text:nobody?"":nm(who)}),nobody?null:tok(who)]);','el("span",{class:"sp1"}),el("span",{class:"pname",text:nobody?"":nm(who)}),nobody?null:tok(who)]);\n  requestAnimationFrame(function(){fitHead(head);});')
+rep('function renderStage(){','function fitHead(h){\n  var pn=h&&h.querySelector(".pname");if(!pn||!document.body.contains(h))return;\n  if(pn.scrollWidth<=pn.clientWidth+1)return;\n  var first=pn.textContent.split(" ")[0];\n  if(first&&first!==pn.textContent)pn.textContent=first;\n  if(pn.scrollWidth>pn.clientWidth+1&&pn.clientWidth<70)pn.style.display="none";\n}\nfunction renderStage(){')
 open('src/game.js','w',encoding='utf8').write(src)
 print('patched',len(src))

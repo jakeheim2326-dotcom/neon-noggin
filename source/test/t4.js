@@ -1,8 +1,8 @@
 // repeat protection: the question writer hands back the SAME questions every time; three games must show no question twice
 const {open,S,setName}=require('./lib');
 const stub=()=>{
-  const cats=["music","movies","tv","sports","animals","games","sci","world","history","food","riddles","life"];
-  const words=["alpha","bravo","charlie","delta","echo","foxtrot","golf","hotel","india","juliet","kilo","lima"];
+  const cats=["movies","toons","heroes","music","vgames","games","sports","animals","sci","space","world","usa","history","food","riddles","life"];
+  const words=["alpha","bravo","charlie","delta","echo","foxtrot","golf","hotel","india","juliet","kilo","lima","mike","november","oscar","papa"];
   window.__calls=0;
   const sample=(prompt,o)=>{
     window.__calls++;

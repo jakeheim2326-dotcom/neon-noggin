@@ -35,6 +35,7 @@ const {open,audit,S,setName}=require('./lib');const path=require('path');
     }
     await page.waitForTimeout(90);
     if(await page.locator('.kbd').count()){for(const ch of (Math.random()<.5?'MILK':'DOG'))await page.locator('.kbd-row button',{hasText:new RegExp('^'+ch+'$')}).click();await page.locator('.kbd .btn',{hasText:'Guess'}).click();continue;}
+    if(await page.locator('.sheet.bad').count()){const b=page.locator('.sheet.bad .mgrid button');await b.nth(Math.random()<.5?0:1).click();flags++;await page.waitForTimeout(150);continue;}
     const nextBtn=page.locator('.stage .btn',{hasText:/^(Next player|Go again|See the winner|Halftime|Final wager|Tiebreaker|Back to the game|First question|Start the betting|Let’s go)$/});
     if(await nextBtn.count()){await nextBtn.first().click();await page.waitForTimeout(120);continue;}
     const e=st.ev;
@@ -43,7 +44,6 @@ const {open,audit,S,setName}=require('./lib');const path=require('path');
     if(e.type==='picture'&&e.kind==='odd'&&e.phase==='run'){await page.locator('.oddgrid button').nth(e.idx).click();continue;}
     if(e.type==='draw'&&e.phase==='run'){await page.locator('.stage .btn',{hasText:Math.random()<.5?'Got it!':'Give up'}).click();continue;}
     if(e.type==='plinko'&&e.phase==='aim'){const b=await page.locator('canvas.plinko').boundingBox();await page.mouse.click(b.x+b.width*Math.random(),b.y+20);continue;}
-    if(await page.locator('.sheet.bad').count()){const b=page.locator('.sheet.bad .mgrid button');await b.nth(Math.random()<.5?0:1).click();flags++;await page.waitForTimeout(150);continue;}
     if(e.type==='trivia'&&Math.random()<.12&&await page.locator('.stage .flagb').count()){await page.locator('.stage .flagb').click();await page.waitForTimeout(120);continue;}
     const all=page.locator('.stage .sbody button:not([disabled]):not(.iconbtn)');
     const n=await all.count();

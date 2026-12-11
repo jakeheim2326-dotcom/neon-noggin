@@ -112,7 +112,7 @@ const {open,audit,S,setName,startShow,ALLRULES}=require('./lib');const path=requ
 
   // ---------- stats feed the awards ----------
   await setScores([0,0,0,0,0,0]);
-  await trivia(0,100,true,'music');await trivia(0,100,true,'movies');await trivia(0,100,true,'tv');
+  await trivia(0,100,true,'music');await trivia(0,100,true,'movies');await trivia(0,100,true,'toons');
   p=await P(0);ok('stats: three right, a streak of three, three badges',[p.st.right,p.st.asked,p.st.streak,p.st.badges],[3,3,3,3]);
   await setScores([500,300,200,400,600,100]);
   await trivia(4,300,false,'food');await answer(true);       // Grandpa misses, Theo steals

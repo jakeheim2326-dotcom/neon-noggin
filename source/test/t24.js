@@ -37,34 +37,34 @@ const NAMES=['Drew','Mom','Benny','Hattie','Grandpa Joe','Theo'];
   await page.locator('.sheet.menu .mgrid button',{hasText:'Games and trivia'}).click();await page.waitForTimeout(200);
   await fits('games tab');await shot('games-tab');
   await page.locator('.sheet.games .seg.tabs button',{hasText:'Trivia categories'}).click();await page.waitForTimeout(200);
-  ok(await page.locator('.ggrid.cats button').count()===12&&await page.locator('.ggrid.cats button.on').count()===12,'12 categories, all on');
+  ok(await page.locator('.ggrid.cats button').count()===16&&await page.locator('.ggrid.cats button.on').count()===16,'16 categories, all on');
   await fits('categories tab');
-  for(const c of ['Sports','Riddles','TV shows'])await page.locator('.ggrid.cats button',{hasText:c}).click();
+  for(const c of ['Sports','Riddles','Superheroes'])await page.locator('.ggrid.cats button',{hasText:c}).click();
   await page.waitForTimeout(150);
-  ok(await page.locator('.ggrid.cats button.on').count()===9&&/9 of 12 on/.test(await page.locator('.sheet.games .status').textContent()),'three switched off, count says 9 of 12');
-  ok(JSON.stringify(Object.keys(JSON.parse(await page.evaluate(()=>localStorage.getItem('bt-opts'))).catOff).sort())==='["riddles","sports","tv"]','kept on the phone');
+  ok(await page.locator('.ggrid.cats button.on').count()===13&&/13 of 16 on/.test(await page.locator('.sheet.games .status').textContent()),'three switched off, count says 13 of 16');
+  ok(JSON.stringify(Object.keys(JSON.parse(await page.evaluate(()=>localStorage.getItem('bt-opts'))).catOff).sort())==='["heroes","riddles","sports"]','kept on the phone');
   await fits('categories with some off');await shot('cats-some-off');
   R=await page.evaluate(()=>{const g=window.__bt.G(),seen={};let other=0;
     for(let i=0;i<3000;i++){g.turn=i%6;window.__bt.dealNow();g.deal.forEach(x=>{if(x.t==='cat')seen[x.c]=1;});}
-    for(let i=0;i<300;i++){window.__bt.make(i%2?'bet':'nobrainer',0);seen[g.event.cat]=(seen[g.event.cat]||0);if(['sports','riddles','tv'].includes(g.event.cat))other++;}
-    const go=()=>{window.__bt.finalNow();const bt=[...document.querySelectorAll('.stage .btn')].find(x=>/betting|let|go/i.test(x.textContent));if(bt)bt.click();return g.event&&g.event.cats?g.event.cats:[];};const bid=go();let fb=0;for(let i=0;i<60;i++){if(go().some(c=>['sports','riddles','tv'].includes(c)))fb++;}
-    return {kinds:Object.keys(seen).length,bad:['sports','riddles','tv'].filter(c=>c in seen),other,bid:bid.length,fb};});
-  ok(R.kinds===9&&R.bad.length===0,'3,000 deals: only the 9 categories that are on ('+R.kinds+' seen)');
+    for(let i=0;i<300;i++){window.__bt.make(i%2?'bet':'nobrainer',0);seen[g.event.cat]=(seen[g.event.cat]||0);if(['sports','riddles','heroes'].includes(g.event.cat))other++;}
+    const go=()=>{window.__bt.finalNow();const bt=[...document.querySelectorAll('.stage .btn')].find(x=>/betting|let|go/i.test(x.textContent));if(bt)bt.click();return g.event&&g.event.cats?g.event.cats:[];};const bid=go();let fb=0;for(let i=0;i<60;i++){if(go().some(c=>['sports','riddles','heroes'].includes(c)))fb++;}
+    return {kinds:Object.keys(seen).length,bad:['sports','riddles','heroes'].filter(c=>c in seen),other,bid:bid.length,fb};});
+  ok(R.kinds===13&&R.bad.length===0,'3,000 deals: only the 13 categories that are on ('+R.kinds+' seen)');
   ok(R.other===0,'Big bet and No-brainer never use a category that is off');
   ok(R.bid===3&&R.fb===0,'the final wager never offers a category that is off (offered '+R.bid+', bad '+R.fb+')');
   await page.evaluate(()=>{const g=window.__bt.G();g.final=null;g.event=null;g.step='ready';g.phase='play';window.__bt.make('free',0);});await page.waitForTimeout(250);
   const pickN=await page.locator('.stage .grid4 .pick').count();
-  ok(pickN===9||pickN===0,'the Your pick card lists only categories that are on ('+pickN+')');
-  if(pickN){await fits('your pick with 9');}
+  ok(pickN===13||pickN===0,'the Your pick card lists only categories that are on ('+pickN+')');
+  if(pickN){await fits('your pick with 13');}
   // minimum
-  await page.evaluate(()=>{const o=window.__bt.opts();o.catOff={};['music','movies','tv','sports','animals','games','sci','world'].forEach(c=>o.catOff[c]=1);window.__bt.openGames('cats');});await page.waitForTimeout(150);
+  await page.evaluate(()=>{const o=window.__bt.opts();o.catOff={};['music','movies','toons','heroes','vgames','space','usa','history','sports','animals','games','sci'].forEach(c=>o.catOff[c]=1);window.__bt.openGames('cats');});await page.waitForTimeout(150);
   ok(await page.locator('.ggrid.cats button.on').count()===4,'four left on');
   await page.locator('.ggrid.cats button.on').first().click();await page.waitForTimeout(200);
   ok(await page.locator('.ggrid.cats button.on').count()===4,'cannot go below four');
   R=await page.evaluate(()=>{const g=window.__bt.G();g.event=null;g.step='ready';let rep=0,n=0;for(let i=0;i<400;i++){g.turn=0;const before=g.players[0].lastCat;window.__bt.dealNow();const c=g.deal.find(x=>x.t==='cat');if(c){n++;if(c.c===before)rep++;}}return {rep,n};});
   ok(R.rep===0,'with four categories a player still never gets the same one twice running ('+R.rep+' of '+R.n+')');
   await page.locator('.sheet.games .btn',{hasText:'All on'}).click();await page.waitForTimeout(150);
-  ok(await page.locator('.ggrid.cats button.on').count()===12,'All on puts every category back');
+  ok(await page.locator('.ggrid.cats button.on').count()===16,'All on puts every category back');
   await page.locator('.sheet.games .seg.tabs button',{hasText:/^Games$/}).click();await page.waitForTimeout(150);
   ok(await page.locator('.ggrid button').count()===23,'Games tab still lists 23 games');
   await page.evaluate(()=>{const o=window.__bt.opts();o.off={wheel:1};o.catOff={riddles:1,life:1};});

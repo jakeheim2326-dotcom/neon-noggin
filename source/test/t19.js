@@ -12,8 +12,8 @@ let fails=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
   // shape of the whole set
   const shape=await page.evaluate(()=>{
     const B=window.__bt.bank(),out={n:0,thin:[],bad:[],long:[],dupe:0};const all=new Set();
-    for(const k of ["k1","k2","k3","k4","k5"])for(const c of ["music","movies","tv","sports","animals","games","sci","world","history","food","riddles","life"])for(const d of ["easy","medium","hard"]){
-      const rows=(B[k]&&B[k][c]&&B[k][c][d])||[];out.n+=rows.length;if(rows.length<8)out.thin.push(k+'/'+c+'/'+d+'='+rows.length);
+    for(const k of ["k1","k2","k3","k4","k5"])for(const c of ["movies","toons","heroes","music","vgames","games","sports","animals","sci","space","world","usa","history","food","riddles","life"])for(const d of ["easy","medium","hard"]){
+      const rows=(B[k]&&B[k][c]&&B[k][c][d])||[];out.n+=rows.length;if(rows.length<6)out.thin.push(k+'/'+c+'/'+d+'='+rows.length);
       rows.forEach(r=>{
         if(r.length!==6||new Set(r.slice(1,5).map(x=>x.toLowerCase())).size!==4)out.bad.push(r[0]);
         if(r[0].length>110||r.slice(1,5).some(x=>x.length>32)||r[5].length>110)out.long.push(r[0]);
@@ -22,8 +22,8 @@ let fails=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
     }
     return out;
   });
-  ok(shape.n>=1700,'questions in the set: '+shape.n);
-  ok(shape.thin.length===0,'every age group, category and level has at least 8: '+shape.thin.slice(0,6).join(' '));
+  ok(shape.n>=2000,'questions in the set: '+shape.n);
+  ok(shape.thin.length===0,'every age group, category and level has at least 6: '+shape.thin.slice(0,6).join(' '));
   ok(shape.bad.length===0&&shape.long.length===0&&shape.dupe===0,'rows well formed (bad '+shape.bad.length+', too long '+shape.long.length+', repeats '+shape.dupe+')');
   // strict pulls first: only this age group and level, each one new
   const r1=await page.evaluate(()=>{

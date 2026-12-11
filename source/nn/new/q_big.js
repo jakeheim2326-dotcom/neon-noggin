@@ -28,7 +28,7 @@ function skillFor(k){
   var P=G&&G.players&&G.players.length?G.players[G.turn]:null;
   return P&&pk(P.age)===k?skillOf(P):0;
 }
-function rawRows(k,cat,d){var b=BANK[k];return (b&&b[cat]&&b[cat][d])||[];}
+function rawRows(k,cat,d){var b=BANK[k];if(cat==="tv")cat="movies";return (b&&b[cat]&&b[cat][d])||[];}
 function rowsFor(k,cat,d,skill){
   var L=LADDER[k], src=L&&L[skill+1]&&L[skill+1][d], out=[];
   if(!src)return rawRows(k,cat,d);

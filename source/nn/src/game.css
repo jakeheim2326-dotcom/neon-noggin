@@ -554,3 +554,15 @@ html{box-sizing:border-box;overflow:hidden}
 .shead .pname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .picker .seg.ptabs{width:340px;gap:6px;margin:2px 0}
 .picker .seg.ptabs button{height:36px;font-size:14px}
+
+/* ---- step 14B: sixteen categories ---- */
+.grid4.catpick.many{gap:6px}
+.grid4.catpick.many>.pick{flex-direction:column;justify-content:center;gap:2px;padding:3px 4px;text-align:center;font-size:14px;line-height:1.1;letter-spacing:0}
+.grid4.catpick.many>.pick>.pic{font-size:22px;flex:none}
+.grid4.catpick.many>.pick>span:not(.pic){max-width:100%}
+.ggrid.cats button{font-size:15px;gap:7px;padding:0 10px}
+.ggrid.cats .pic{font-size:22px}
+/* step 14B: a little more room in the card header for long category names */
+.shead{gap:6px}
+.qbtn.newb{padding:0 8px}
+.shead .worth{padding:4px 6px}

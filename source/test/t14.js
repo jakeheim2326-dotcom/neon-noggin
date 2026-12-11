@@ -93,7 +93,7 @@ const {open,audit,S,setName,startShow,ALLRULES}=require('./lib');const path=requ
   ok('holding two already: 100 points instead',[s.ev.id,await pows(2),(await scores())[2]],[null,['spy','shield'],300]);
   await shot('power-full');
   await setScores([500,300,200,400,600,100]);
-  await page.evaluate(()=>{window.__bt.G().players[3].badges=['music','movies','tv'];});
+  await page.evaluate(()=>{window.__bt.G().players[3].badges=['music','movies','toons'];});
   await trivia(3,100,true,'animals');s=await st();
   ok('four badges: +300 and a power-up',[s.ev.badgeSet,(await scores())[3],(await pows(3)).length],[true,800,1]);
   out.push('       msg: '+await banner());
