@@ -423,17 +423,17 @@ import re as _re
 _a=src.index('var CATS={'); _b=src.index('var CAT_IDS=['); _c=src.index('\n',_b)
 src=src[:_a]+r'''var CATS={
   movies:{n:"Movies & TV",e:"film",c:"#C62839",d:"popular films and TV series: characters, plots, actors and famous moments. No cartoons and no superheroes; those have their own categories"},
-  toons:{n:"Disney & cartoons",e:"toon",c:"#8E5CF7",d:"Disney and Pixar movies, animated movies, cartoons, kids’ shows and anime"},
+  toons:{n:"Cartoons",e:"toon",c:"#8E5CF7",d:"Disney and Pixar movies, animated movies, cartoons, kids’ shows and anime"},
   heroes:{n:"Superheroes",e:"hero",c:"#C99A00",d:"superheroes and villains from comics, movies and shows: Marvel, DC and others"},
   music:{n:"Music",e:"music",c:"#E0408F",d:"songs, singers, bands and soundtracks across eras and styles"},
   vgames:{n:"Video games",e:"pad",c:"#12A87B",d:"video games, consoles, characters and game history"},
-  games:{n:"Board games & toys",e:"dice",c:"#F08A00",d:"board games, card games, toys, puzzles and playground games. No video games"},
+  games:{n:"Board games",e:"dice",c:"#F08A00",d:"board games, card games, toys, puzzles and playground games. No video games"},
   sports:{n:"Sports",e:"sports",c:"#1B7F45",d:"the Green Bay Packers first, then the NFL, NBA, MLB and NHL"},
   animals:{n:"Animals",e:"paw",c:"#5A9A1F",d:"animals, insects, sea life, birds and dinosaurs"},
   sci:{n:"Science",e:"sci",c:"#0FA3B1",d:"the human body, weather, plants, technology and how things work. No outer space"},
   space:{n:"Space",e:"planet",c:"#5568A8",d:"planets, the Moon, the Sun, stars, astronauts and space missions"},
   world:{n:"World",e:"world",c:"#2F80ED",d:"countries, cities, landmarks and maps outside the United States"},
-  usa:{n:"Wisconsin & USA",e:"usa",c:"#B5485D",d:"Wisconsin first, then U.S. states, cities, landmarks, symbols and maps"},
+  usa:{n:"USA",e:"usa",c:"#B5485D",d:"Wisconsin first, then U.S. states, cities, landmarks, symbols and maps"},
   history:{n:"History",e:"history",c:"#9A5B2E",d:"famous people, inventions, presidents and big events"},
   food:{n:"Food",e:"food",c:"#E2572B",d:"food, drinks, restaurants, candy and cooking"},
   riddles:{n:"Riddles",e:"keyic",c:"#B0379B",d:"riddles, trick questions and brain teasers; the question is the riddle and the choices are possible answers"},
@@ -481,5 +481,7 @@ rep('body.appendChild(el("p",{class:"kicker",text:"Your pick. Choose any categor
 # a squeezed player name in the card header: first name only, and hidden if even that will not fit
 rep('el("span",{class:"sp1"}),el("span",{class:"pname",text:nobody?"":nm(who)}),nobody?null:tok(who)]);','el("span",{class:"sp1"}),el("span",{class:"pname",text:nobody?"":nm(who)}),nobody?null:tok(who)]);\n  requestAnimationFrame(function(){fitHead(head);});')
 rep('function renderStage(){','function fitHead(h){\n  var pn=h&&h.querySelector(".pname");if(!pn||!document.body.contains(h))return;\n  if(pn.scrollWidth<=pn.clientWidth+1)return;\n  var first=pn.textContent.split(" ")[0];\n  if(first&&first!==pn.textContent)pn.textContent=first;\n  if(pn.scrollWidth>pn.clientWidth+1&&pn.clientWidth<70)pn.style.display="none";\n}\nfunction renderStage(){')
+# a question that comes round again goes to the back of the line, so the oldest one is always next
+rep('if(l.indexOf(id)<0)l.push(id);','var at=l.indexOf(id);if(at>=0)l.splice(at,1);l.push(id);')
 open('src/game.js','w',encoding='utf8').write(src)
 print('patched',len(src))

@@ -26,7 +26,7 @@ const IDS=["movies","toons","heroes","music","vgames","games","sports","animals"
     for(const k of Object.keys(B)){Object.keys(B[k]).forEach(c=>{if(!ids.includes(c))o.extra.push(k+'/'+c);});
       for(const c of ids)for(const d of ['easy','medium','hard']){const r=(B[k][c]&&B[k][c][d])||[];o.n+=r.length;o.per[c]=(o.per[c]||0)+r.length;if(r.length<6)o.thin.push(k+'/'+c+'/'+d+'='+r.length);}}
     return o;},IDS);
-  ok(R.n>=2000&&R.thin.length===0&&R.extra.length===0,'question set: '+R.n+', every age group, category and level has 6 or more '+R.thin.join(' ')+R.extra.join(' '));
+  ok(R.n>=2400&&R.thin.length===0&&R.extra.length===0,'question set: '+R.n+', every age group, category and level has 6 or more '+R.thin.join(' ')+R.extra.join(' '));
   console.log('     per category: '+IDS.map(c=>c+' '+R.per[c]).join(', '));
   // every category gives a question to every age group at every level, and the topic picker works
   R=await page.evaluate(ids=>{const h=window.__bt,bad=[];for(const k of ['k1','k2','k3','k4','k5'])for(const c of ids)for(const d of ['easy','medium','hard']){const x=h.take(k,c,d);if(!x||!x.q||x.choices.length!==4||x.choices.indexOf(x.answer)<0)bad.push(k+c+d);}
@@ -63,8 +63,8 @@ const IDS=["movies","toons","heroes","music","vgames","games","sports","animals"
   await fits('Your pick with 16');await shot('yourpick-16');
   R=await page.evaluate(()=>[...document.querySelectorAll('.stage .catpick .pick')].map(b=>{const r=b.getBoundingClientRect(),s=document.querySelector('#stage,.stagewrap,.app')||document.body;return [Math.round(r.width),Math.round(r.height),b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1];}));
   ok(R.every(x=>!x[2]),'no category name is cut off on Your pick');
-  await page.locator('.stage .catpick .pick',{hasText:'Wisconsin'}).click();await page.waitForTimeout(150);
-  ok(/Wisconsin & USA/.test(await page.locator('.stage .shead').textContent()),'picking Wisconsin & USA opens that category');
+  await page.locator('.stage .catpick .pick',{hasText:/^USA$/}).click();await page.waitForTimeout(150);
+  ok(/USA/.test(await page.locator('.stage .shead').textContent()),'picking USA opens that category');
   await fits('points card after Your pick');
   // big bet and final wager
   await page.evaluate(()=>{const g=window.__bt.G();g.players[0].score=600;window.__bt.make('bet',0);});await page.waitForTimeout(200);
@@ -92,6 +92,12 @@ const IDS=["movies","toons","heroes","music","vgames","games","sports","animals"
   await page.evaluate(()=>window.__bt.fast());
   R=await page.evaluate(ids=>{const g=window.__bt.G(),seen={};for(let i=0;i<4000;i++){g.turn=i%6;window.__bt.dealNow();g.deal.forEach(x=>{if(x.t==='cat')seen[x.c]=(seen[x.c]||0)+1;});}return {n:Object.keys(seen).length,bad:Object.keys(seen).filter(c=>!ids.includes(c)),min:Math.min(...Object.values(seen)),max:Math.max(...Object.values(seen))};},IDS);
   ok(R.n===16&&R.bad.length===0,'4,000 deals use all 16 and nothing else (fewest '+R.min+', most '+R.max+')');
+  // ---------- when a category runs dry, the oldest question comes back first ----------
+  R=await page.evaluate(()=>{const h=window.__bt,seq=[];for(let i=0;i<260;i++){const q=h.take('k5','heroes','hard',true);seq.push(q?q.q:null);}
+    const first=seq.findIndex((q,i)=>seq.indexOf(q)<i);const tail=seq.slice(-60);let gap=99;tail.forEach((q,i)=>{const j=tail.indexOf(q,i+1);if(j>0)gap=Math.min(gap,j-i);});
+    return {nulls:seq.filter(x=>!x).length,first,distinctTail:new Set(tail).size,gap,total:new Set(seq).size};});
+  ok(R.nulls===0&&R.first>=30,'Superheroes for the oldest group: '+R.first+' different questions before the first repeat ('+R.total+' in reach)');
+  ok(R.distinctTail>=25&&R.gap>=25,'after that, repeats come back oldest first: '+R.distinctTail+' different in the last 60, never the same one within '+R.gap+' turns');
   ok(errs.length===0,'no script errors '+errs.slice(0,3).join(' | '));
   console.log('FAILS '+fails);await browser.close();process.exit(fails?1:0);
 })();

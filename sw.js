@@ -1,5 +1,5 @@
 /* Couch Clash: keeps a copy of the game on the phone so it opens with no connection. */
-var CACHE="neon-noggin-9cd668e8e5";
+var CACHE="neon-noggin-36a8c929d7";
 var SHELL=["./"].concat(["index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "fonts/inter-latin.woff2", "fonts/russo-latin.woff2"]);
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL.map(function(u){return new Request(u,{cache:"reload"});}));}).then(function(){return self.skipWaiting();}));
