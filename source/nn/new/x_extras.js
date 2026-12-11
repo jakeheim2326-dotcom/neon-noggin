@@ -153,3 +153,39 @@ function openSkill(quiet){
   ]);
   ST.appendChild(helpHost);
 }
+
+/* ================= step 14: New one. Swap what is on the card for a fresh one, before anyone has answered ================= */
+function drawGo(ev){
+  ev.phase="word";renderStage();
+  startCount(ev,4,function(){ev.phase="run";startCount(ev,60,function(){ev.phase="done";ev.got=false;sfx.strike();renderStage();});sfx.sting();renderStage();});
+}
+function canSwap(ev){
+  if(!ev||G.phase!=="play")return false;
+  var t=ev.type, ph=ev.phase;
+  if(t==="trivia")return ph==="q"&&ev.locked===null&&canFlag(ev);
+  if(t==="know"||t==="vote"||t==="challenge"||t==="tod"||t==="duel")return ph==="show";
+  if(t==="wyr")return ph==="predict";
+  if(t==="closest")return ph==="ask";
+  if(t==="draw")return ph==="word"||(ph==="run"&&!ev.strokes.length);
+  if(t==="wordp")return ph==="play"&&!Object.keys(ev.got).length&&!Object.keys(ev.tried).length;
+  if(t==="survey")return !ev.over&&!ev.strikes&&!ev.answers.some(function(a){return a.open;});
+  if(t==="picture")return ph==="guess"&&!ev.picked;          // shadows, flags, states, puzzles. The memory, count and odd-one rounds are random every time
+  return false;
+}
+function swapNow(){
+  var ev=G.event, t, n;
+  if(!canSwap(ev))return;
+  t=ev.type;
+  if(t==="trivia"){badQuestion("seen");return;}
+  stopTimers();closeKbd();
+  if(t==="tod"){
+    var kid=tier(cur().age)==="kid", set=(ev.kind==="truth"?TRUTHS:DARES)[kid?"kid":"big"], pt=partyTake(ev.kind+(kid?"Kid":"Big"));
+    ev.text=pt?pt.t:fresh(ev.kind+(kid?"-kid":"-big"),set,function(x){return x;});ev.shown=false;
+  }else if(t==="duel"){n=makeEvent("duel");if(n.type==="duel")ev.text=n.text;}
+  else if(t==="draw"){n=makeEvent("draw");if(n.type==="draw")ev.word=n.word;ev.strokes=[];sfx.card();drawGo(ev);toast("New one.");return;}
+  else if(t==="survey")G.event=newSurvey();
+  else if(t==="picture")G.event=newPicture();
+  else{n=makeEvent(t);if(n.type===t)G.event=n;}
+  sfx.card();render();toast("New one.");
+  if(t==="tod")say(ev.text);
+}

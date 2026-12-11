@@ -100,7 +100,7 @@ function resumeGame(){
   var g=s.G;
   G={phase:"play",prizes:typeof g.prizes==="number"?g.prizes:0,turn:Math.max(0,Math.min(g.turn||0,g.players.length-1)),round:g.round||1,rounds:g.rounds||8,step:"ready",event:null,space:null,extra:!!g.extra,
      deck:Array.isArray(g.deck)?g.deck.filter(function(x){return TYPES[x];}):null,lastGame:g.lastGame||null,deal:null,final:null,tie:null,champ:null,tieDone:false,half:g.half===1?1:g.half===2?2:g.half===0?0:((g.round||1)>Math.ceil((g.rounds||8)/2)?2:0),
-     players:g.players.map(function(p,i){return {ch:(IC[p.ch]||IMG[p.ch])?p.ch:CHARS[i%CHARS.length],age:typeof p.age==="number"?p.age:40,name:String(p.name||"Player "+(i+1)),col:p.col||PCOL[i%PCOL.length],score:Math.max(0,Number(p.score)||0),shown:Math.max(0,Number(p.score)||0),
+     players:g.players.map(function(p,i){return {ch:(IC[p.ch]||IMG[p.ch]||CH[p.ch])?p.ch:CHARS[i%CHARS.length],age:typeof p.age==="number"?p.age:40,name:String(p.name||"Player "+(i+1)),col:p.col||PCOL[i%PCOL.length],score:Math.max(0,Number(p.score)||0),shown:Math.max(0,Number(p.score)||0),
        dbl:!!p.dbl,streak:p.streak||0,cats:Array.isArray(p.cats)?p.cats.filter(function(c){return CATS[c];}):[],lastCat:p.lastCat||null,
        team:p.team,badges:Array.isArray(p.badges)?p.badges.filter(function(c){return CATS[c];}):[],pows:cleanPows(p.pows),lvl:p.lvl>0?1:p.lvl<0?-1:0,cold:p.cold||0,st:p.st&&typeof p.st==="object"?p.st:{}};})};
   G.teams=null;G.slot=0;G.art=artClean(g.art);

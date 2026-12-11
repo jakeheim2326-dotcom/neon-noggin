@@ -411,5 +411,12 @@ for a,b in [('Under 10, so','10 and under, so'),('Players under 10 never','Playe
     src=src.replace(a,b)
 assert 'Under 10' not in src and 'under 10 never' not in src and 'child under 10' not in src
 
+# ---- step 14: new avatars stay valid, New one button in every card header
+rep('if(IC[p.ch]||IMG[p.ch])return;','if(IC[p.ch]||IMG[p.ch]||["🏈","🏀","⚾","⚽","🏒","🎾","🎳","🧀","🍕","🌮","🍩","🎮","🎸","🥷","⛄","🏆"].indexOf(p.ch)>=0)return;   // this runs before the drawings load, so the new ones are listed by name')
+rep("""text:"?",on:{click:function(){openHelp(rk);}}}):null,
+    el("span",{class:"sp1"})""","""text:"?",on:{click:function(){openHelp(rk);}}}):null,
+    !gate&&canSwap(ev)?el("button",{class:"qbtn newb",type:"button","aria-label":"Deal a new one",text:"New one",on:{click:swapNow}}):null,
+    el("span",{class:"sp1"})""")
+rep('window.__bt={G:function(){return G;},','window.__bt={G:function(){return G;},canSwap:function(){return canSwap(G.event);},swap:swapNow,more:function(){return MORE.slice();},chr:chrSvg,')
 open('src/game.js','w',encoding='utf8').write(src)
 print('patched',len(src))

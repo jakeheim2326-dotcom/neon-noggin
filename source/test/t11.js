@@ -44,7 +44,7 @@ const {open,audit,S,setName}=require('./lib');const path=require('path');
     const title=first?await page.locator('.stage .rules h3').innerText():'';
     await page.waitForTimeout(500);const s1=await said();
     await shot('rules-'+t);
-    const qWhileRules=await page.locator('.stage .qbtn').count();
+    const qWhileRules=await page.locator('.stage .qbtn:not(.newb)').count();
     if(first)await page.locator('.stage .btn',{hasText:/^Got it$/}).click();
     await page.waitForTimeout(200);
     const after=await page.locator('.stage .rules').count();
@@ -53,7 +53,7 @@ const {open,audit,S,setName}=require('./lib');const path=require('path');
     const second=await page.locator('.stage .rules').count();
     // ? button
     let help=-1,helpTitle='';
-    if(await page.locator('.stage .qbtn').count()){await page.locator('.stage .qbtn').click();await page.waitForTimeout(150);help=await page.locator('.sheet.help').count();helpTitle=help?await page.locator('.sheet.help h3').innerText():'';
+    if(await page.locator('.stage .qbtn:not(.newb)').count()){await page.locator('.stage .qbtn:not(.newb)').click();await page.waitForTimeout(150);help=await page.locator('.sheet.help').count();helpTitle=help?await page.locator('.sheet.help h3').innerText():'';
       if(t==='draw'||t==='hilo'||t==='speed'||t==='cat')await shot('help-'+t);
       await page.locator('.sheet.help .btn').click();await page.waitForTimeout(100);}
     ok(t+': rules first time / gone after Got it / not shown again / remembered / ? opens rules',[first,after,second,remembered,help],[1,0,0,true,t==='speed'||t==='picture'?help:1]);

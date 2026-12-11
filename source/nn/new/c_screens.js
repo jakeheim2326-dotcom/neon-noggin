@@ -86,7 +86,7 @@ function renderSetup(){
     var sel=el("select",{id:"page"+i,"aria-label":"Age of player "+(i+1)},BANDS.map(function(b){var o=el("option",{value:b.id,text:b.l});if(b.id===p.band)o.selected=true;return o;}));
     sel.addEventListener("change",function(){p.band=sel.value;save("bt-setup",setup);});
     list.appendChild(el("div",{class:"prow",style:"--pc:"+p.col},[
-      el("button",{class:"tokbtn",type:"button","aria-label":"Change character for player "+(i+1),on:{click:function(){ui.picker=i;sfx.tap();render();}}},[tok({ch:p.ch,col:p.col})]),
+      el("button",{class:"tokbtn",type:"button","aria-label":"Change character for player "+(i+1),on:{click:function(){ui.picker=i;ui.ptab=MORE.indexOf(p.ch)>=0?1:0;sfx.tap();render();}}},[tok({ch:p.ch,col:p.col})]),
       el("div",{class:"fields"},[input,sel]),
       setup.players.length>1?el("button",{class:"rm",type:"button","aria-label":"Remove player "+(i+1),text:"✕",on:{click:function(){setup.players.splice(i,1);ui.picker=-1;save("bt-setup",setup);render();}}}):null
     ]));
@@ -116,8 +116,9 @@ function renderSetup(){
       el("h3",{text:(pp.name||"Player "+(pi+1))+": pick a color and a character"}),
       el("h4",{text:"Color"}),
       el("div",{class:"row"},COLORS.map(function(c){return el("button",{type:"button",class:"sw"+(pp.col===c?" sel":""),style:"--sw:"+c,"aria-label":"Color "+c,on:{click:function(){pp.col=c;sfx.tap();save("bt-setup",setup);render();}}});})),
-      el("h4",{text:"Character"}),
-      el("div",{class:"row chars"},ANIMALS.map(mk)),
+      el("div",{class:"seg ptabs"},[["Characters",0],["Sports and more",1]].map(function(t){
+        return el("button",{type:"button",class:(ui.ptab?1:0)===t[1]?"on":"","aria-pressed":(ui.ptab?1:0)===t[1]?"true":"false",text:t[0],on:{click:function(){ui.ptab=t[1];sfx.tap();render();}}});})),
+      el("div",{class:"row chars"},(ui.ptab?MORE:ANIMALS).map(mk)),
       el("div",{class:"foot"},[el("button",{class:"btn",type:"button",text:"Done",on:{click:function(){ui.picker=-1;sfx.tap();render();}}})])
     ]));
   }

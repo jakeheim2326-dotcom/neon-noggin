@@ -153,3 +153,48 @@ function banFace(mood,text){
   var who=c.length&&c.every(function(r){return r.p===c[0].p;})?c[0].p:(!c.length&&SOLO[ev.type]&&CH[cur().ch])?cur():null;
   return ev.faces[text]=who?{p:who,mood:mood}:null;
 }
+
+/* ================= step 14: sports and more. Same style, same three faces ================= */
+var MORE=["🏈","🏀","⚾","⚽","🏒","🎾","🎳","🧀","🍕","🌮","🍩","🎮","🎸","🥷","⛄","🏆"];
+CH["🏈"]={n:"Football",d:function(m){var B="#B5622E";return cE(32,35,29,20,B)+cM(cS("M11.5 22.5Q7.5 35 11.5 47.5",CW,3.2))
+  +cS("M23 19.5H41M26 16.5V22.5M32 16.5V22.5M38 16.5V22.5",CW,2.2)+cEyes(m,23,41,34,4.8)+cBlush(15.5,48.5,42,3,"#FF9A3D",.7)+cMouth(m,32,42,4.6);}};
+CH["🏀"]={n:"Basketball",d:function(m){var O="#FF8A3D",L="#B8501A";return cC(32,34,27.5,O)+cS("M32 6.5V61.5M4.5 34H59.5",L,2.2)+cM(cS("M13 14.5Q25 34 13 53.5",L,2.2))
+  +cEyes(m,22,42,30,5.4)+cMouth(m,32,43,5.2);}};
+CH["⚾"]={n:"Baseball",d:function(m){var R="#FF5C5C";return cC(32,34,27.5,CW)+cM(cS("M13.5 14Q24 34 13.5 54",R,2.2)+cS("M12 22L17.5 20M14.5 30L20.5 29M14.5 39L20.5 40M12 47L17.5 49",R,1.8))
+  +cEyes(m,25,39,31,4.2,{dot:1})+cBlush(22.5,41.5,39.5,3)+cMouth(m,32,40,4.6);}};
+CH["⚽"]={n:"Soccer ball",d:function(m){var D="#3A3A55";return cC(32,34,27.5,CW)+cP("M32 8.5L40.5 14.5L37.5 23.5H26.5L23.5 14.5Z",D)
+  +cM(cP("M5 28.5L12.5 25.5L17 32L13.5 41L5.5 40.5Q4.2 34 5 28.5Z",D)+cP("M17.5 56L22 50L29.5 53.5L29 61Q22.5 60 17.5 56Z",D))
+  +cEyes(m,25,39,33,4.2,{dot:1})+cBlush(21,43,41,3)+cMouth(m,32,41,4.6);}};
+CH["🏒"]={n:"Hockey mask",d:function(m){var R="#FF5C5C",D="#3A3A55";return cP("M32 5C49 5 57 18 57 31C57 46 46 62 32 62C18 62 7 46 7 31C7 18 15 5 32 5Z",CW)
+  +cM(cP("M8.2 23L17 25.5L16 30.5L7.2 29Z",R)+cE(22,31,7.6,6.4,D)+cC(21,47,1.8,D)+cC(25.5,53,1.8,D))+cC(32,13,1.8,D)+cC(26.5,18,1.8,D)+cC(37.5,18,1.8,D)
+  +cP("M29 5.3H35V9.5H29Z",R)+cEyes(m,22,42,31,4.4)+cMouth(m,32,43,4.8);}};
+CH["🎾"]={n:"Tennis ball",d:function(m){return cC(32,34,27.5,"#C9F03C")+cM(cS("M9.5 17Q26 34 9.5 51",CW,2.8))+cEyes(m,25,39,31,4.4,{dot:1})+cBlush(22,42,39.5,3,"#8FCB1E",.9)+cMouth(m,32,40,4.8);}};
+CH["🎳"]={n:"Bowling ball",d:function(m){return cC(32,34,27.5,"#7B5CFF")+cE(15.5,19,6.5,3.6,"#B9A8FF",-40)+cC(33,12.5,3,CK)+cC(42,15.5,3,CK)+cC(38.5,22.5,3.2,CK)
+  +cEyes(m,22,42,36,5.2)+cMouth(m,32,46,5);}};
+CH["🧀"]={n:"Cheese",d:function(m){var Y="#FFC93D",H="#E8961A";return cP("M32 5Q35 5 37 8L60 48Q63 58 53 59H11Q1 58 4 48L27 8Q29 5 32 5Z",Y)
+  +cC(32,18,3.8,H)+cC(12.5,51.5,4.2,H)+cC(51,52.5,3.4,H)+cC(47,38.5,2.6,H)+cC(19,36,2.2,H)
+  +cEyes(m,25,39,35,4.6)+cMouth(m,32,45,4.8);}};
+CH["🍕"]={n:"Pizza",d:function(m){var R="#FF5C5C";return cP("M5 13Q32 0 59 13Q61 19 56 22Q32 11 8 22Q3 19 5 13Z","#E0A458")+cP("M9 21Q32 10.5 55 21L34.5 60Q32 63.5 29.5 60Z","#FFD23D")
+  +cC(16.5,23.5,3.6,R)+cC(47.5,23.5,3.6,R)+cC(32,52,3.2,R)+cC(32,19.5,2.6,"#4BE39A")
+  +cEyes(m,25.5,38.5,31,4.2)+cMouth(m,32,39.5,4);}};
+CH["🌮"]={n:"Taco",d:function(m){var G="#4BE39A",R="#FF5C5C";return cC(11,28,7,G)+cC(20,18,7.5,G)+cC(32,13.5,8,G)+cC(44,18,7.5,G)+cC(53,28,7,G)+cC(15.5,21,4,R)+cC(47.5,20,4,R)+cC(27,12,3.4,"#FFE94A")
+  +cP("M4 50A28 28 0 0 1 60 50Q60 57 53 57H11Q4 57 4 50Z","#FFC24A")+cS("M12 30Q14 27 17 26M47 26Q50 27 52 30","#E89A1F",2)
+  +cEyes(m,23,41,38,4.8)+cBlush(15.5,48.5,46,3,"#FF9A3D",.7)+cMouth(m,32,46,4.8);}};
+CH["🍩"]={n:"Donut",d:function(m){var S=function(x,y,r,c){return '<rect x="'+(x-2.6)+'" y="'+(y-1.1)+'" width="5.2" height="2.2" rx="1.1" fill="'+c+'" transform="rotate('+r+' '+x+' '+y+')"/>';};
+  return cC(32,34,27.5,"#E0A458")+cP("M32 9.5C46 9.5 56.5 20 56.5 33C56.5 38 52 37 49.5 41C47 45 50 51 45 53.5C40 56 37 51 32 52C27 53 24 57 19 54C14 51 17 45 14 41C11.5 37 7.5 38 7.5 33C7.5 20 18 9.5 32 9.5Z","#FF8AD8")
+  +cC(32,20,5.4,CK)+S(17,22,-30,"#22E3FF")+S(46.5,21,35,"#FFE94A")+S(13.5,33.5,70,"#FFE94A")+S(50.5,34,-65,"#4BE39A")+S(23,14.5,20,CW)+S(41,13.5,-20,"#22E3FF")+S(20,47,40,CW)+S(44.5,47,-35,"#FFE94A")
+  +cEyes(m,24.5,39.5,34,4.2,{dot:1})+cMouth(m,32,41.5,4.6);}};
+CH["🎮"]={n:"Controller",d:function(m){return cP("M15 15H49C58 15 63 29 63 45C63 56 54 58 50 51L46.5 45H17.5L14 51C10 58 1 56 1 45C1 29 6 15 15 15Z","#7B5CFF")
+  +cS("M8.5 30H17.5M13 25.5V34.5",CW,3)+cC(51,25.5,2.5,"#FFE94A")+cC(55.5,30,2.5,"#FF5C5C")+cC(46.5,30,2.5,"#22E3FF")+cC(51,34.5,2.5,"#4BE39A")
+  +cEyes(m,26,38,27,4)+cMouth(m,32,35.5,4.2);}};
+CH["🎸"]={n:"Guitar",d:function(m){var O="#FF5C5C",D="#3A3A55";return cM(cC(24.5,3,2,CW)+cC(24.5,8,2,CW))+cP("M29 8H35V25H29Z","#E0A458")+cP("M27 0H37Q38 0 38 1V10Q38 11 37 11H27Q26 11 26 10V1Q26 0 27 0Z",D)
+  +cS("M29 14.5H35M29 18.5H35M29 22.5H35",D,1.3)+cC(32,31,13,O)+cC(32,45,19.5,O)+cM(cC(13,37,4.2,CK))+cP("M24.5 56H39.5V59.5H24.5Z",D)+cP("M44 33C49 35 51.5 41 50 48C46.5 45 44 40 44 33Z",CW)
+  +cEyes(m,25,39,40,4.4)+cMouth(m,32,48,4.6);}};
+CH["🥷"]={n:"Ninja",d:function(m){var R="#FF5C5C";return cS("M55 20L63.5 13.5M55 22L63.5 27",R,3.6)+cC(32,35,26.5,"#3F3F62")
+  +'<rect x="9.5" y="26" width="45" height="18" rx="9" fill="#FFD2A8"/>'+cS("M6.5 23Q32 11 57.5 23",R,5.5)
+  +(m==="happy"?cEyes(m,23,41,36,4.6):cEyes(m,23,41,35.5,4.4,{dot:1,by:-2.5}))+(m==="sad"?"":cBlush(15,49,39.5,2.6));}};
+CH["⛄"]={n:"Snowman",d:function(m){var D="#3A3A55";return cC(32,39,23.5,CW)+cP("M20 3Q20 1.5 21.5 1.5H42.5Q44 1.5 44 3V17H20Z",D)+'<rect x="20" y="11.5" width="24" height="4.5" fill="#FF5C5C"/>'+cS("M12.5 18H51.5",D,5)
+  +cS("M13 57.5Q32 66 51 57.5","#22E3FF",6)+cEyes(m,24,40,33,3.8,{dot:1})+cBlush(19,45,41,3.2)+cP("M31 37.5L45.5 41L31 43.5Z","#FF9A3D")+cMouth(m,30,47.5,4.4);}};
+CH["🏆"]={n:"Trophy",d:function(m){var Y="#FFD23D",D="#E8A91F";return cM(cS("M14 13.5C3 13 3.5 31 16.5 32",Y,4.2))+cP("M27.5 44H36.5V53H27.5Z",D)+cP("M19 52.5Q19 51 20.5 51H43.5Q45 51 45 52.5V61H19Z",D)
+  +cP("M13 6H51V25C51 39 42.5 46 32 46C21.5 46 13 39 13 25Z",Y)+cP("M17 6H22V25C22 33 24 38 27.5 41.5C21 38.5 17 33 17 25Z","#FFE98A")
+  +cEyes(m,25,39,21,4.4)+cMouth(m,32,30,4.8);}};
