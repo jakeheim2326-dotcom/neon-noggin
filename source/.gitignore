@@ -1,0 +1,7 @@
+app/
+neon-noggin.html
+chk.js
+test/shots/*
+!test/shots/.keep
+test/logs*/
+*.log

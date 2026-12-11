@@ -1,0 +1,22 @@
+const {open,audit,S,setName}=require('./lib');const path=require('path');
+(async()=>{
+  const {browser,page,errs}=await open({dsf:2});
+  const shot=async n=>{await page.waitForTimeout(350);await page.screenshot({path:path.join(S,'test/shots',n+'.png')});const a=await audit(page);console.log(n,'minfs',a.minfs,a.issues.join(' | '));};
+  await shot('01-setup');
+  await page.locator('.tokbtn').first().click();await shot('02-picker');
+  await page.getByRole('button',{name:'Done'}).click();
+  for(let i=0;i<6;i++)await setName(page,i,['Drew','Mom','Benny','Hattie','Grandpa Joe','Theo'][i]);
+  await page.selectOption('#page5',{index:0});
+  await shot('03-setup-names');
+  await page.locator('.sethead .iconbtn').click();await shot('04-menu-setup');
+  await page.getByRole('button',{name:'Close'}).click();
+  await page.getByRole('button',{name:'Next'}).click();await shot('05-options');
+  await require('./lib').startShow(page);await shot('06-pass');
+  await page.getByRole('button',{name:/flip the cards/i}).click();await page.waitForTimeout(700);await shot('07-deal');
+  await page.locator('.menub').click();await shot('08-menu-play');
+  await page.getByRole('button',{name:'End game'}).click();await shot('09-menu-confirm');
+  await page.getByRole('button',{name:'Keep playing'}).click();
+  await page.getByRole('button',{name:/back to the game/i}).click();
+  console.log('ERRS',errs.join('\n')||'none');
+  await browser.close();
+})();
